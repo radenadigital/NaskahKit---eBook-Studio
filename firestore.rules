@@ -1,0 +1,282 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwnerUid(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isBoundedStringList(arr, maxSize) {
+      return arr is list && arr.size() <= maxSize && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isBoundedMapList(arr, maxSize) {
+      return arr is list && arr.size() <= maxSize && (arr.size() == 0 || arr[0] is map);
+    }
+
+    function isValidCoverConfig(cfg) {
+      return cfg is map
+        && cfg.keys().hasAll([
+          'presetId', 'titleText', 'subtitleText', 'authorText', 'bgMode',
+          'bgColor', 'textColor', 'accentColor', 'textPosition', 'scrimOpacity',
+          'fontStyle', 'showFrame'
+        ])
+        && cfg.keys().hasOnly([
+          'presetId', 'titleText', 'subtitleText', 'authorText', 'bgMode',
+          'bgColor', 'textColor', 'accentColor', 'textPosition', 'scrimOpacity',
+          'fontStyle', 'showFrame'
+        ])
+        && isBoundedString(cfg.presetId, 0, 64)
+        && isBoundedString(cfg.titleText, 0, 200)
+        && isBoundedString(cfg.subtitleText, 0, 450)
+        && isBoundedString(cfg.authorText, 0, 120)
+        && cfg.bgMode in ['photo', 'solid', 'transparent']
+        && isBoundedString(cfg.bgColor, 4, 24)
+        && isBoundedString(cfg.textColor, 4, 24)
+        && isBoundedString(cfg.accentColor, 4, 24)
+        && cfg.textPosition in ['top', 'center', 'bottom']
+        && cfg.scrimOpacity is number && cfg.scrimOpacity >= 0 && cfg.scrimOpacity <= 100
+        && cfg.fontStyle in ['sans', 'serif']
+        && cfg.showFrame is bool;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'defaultAuthorName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'defaultAuthorName', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && isBoundedString(data.displayName, 0, 120)
+        && isBoundedString(data.email, 3, 180)
+        && (!('photoURL' in data) || isBoundedString(data.photoURL, 0, 500))
+        && isBoundedString(data.defaultAuthorName, 0, 120)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEbook(data) {
+      return data.keys().hasAll([
+          'ownerId', 'status', 'currentStep', 'rawMaterial', 'niche', 'targetAudience',
+          'tone', 'humorLevel', 'targetChapters', 'authorName', 'summaryText', 'themes',
+          'titleOptions', 'selectedTitleId', 'selectedTitle', 'selectedTagline',
+          'outlineSummary', 'bonuses', 'coverConcepts', 'coverConfig',
+          'chapterCount', 'completedChapterCount', 'totalWords', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'status', 'currentStep', 'rawMaterial', 'niche', 'targetAudience',
+          'tone', 'humorLevel', 'targetChapters', 'authorName', 'summaryText', 'themes',
+          'titleOptions', 'selectedTitleId', 'selectedTitle', 'selectedTagline',
+          'outlineSummary', 'bonuses', 'coverConcepts', 'coverConfig',
+          'chapterCount', 'completedChapterCount', 'totalWords', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.status in ['draft', 'in_progress', 'completed']
+        && data.currentStep is number && data.currentStep >= 1 && data.currentStep <= 7
+        && isBoundedString(data.rawMaterial, 0, 25000)
+        && isBoundedString(data.niche, 0, 120)
+        && isBoundedString(data.targetAudience, 0, 300)
+        && data.tone in ['santai', 'praktis', 'emosional', 'mentor']
+        && data.humorLevel in ['minimal', 'ringan', 'sedang']
+        && data.targetChapters is number && data.targetChapters >= 5 && data.targetChapters <= 7
+        && isBoundedString(data.authorName, 0, 120)
+        && isBoundedString(data.summaryText, 0, 5000)
+        && isBoundedStringList(data.themes, 6)
+        && isBoundedMapList(data.titleOptions, 6)
+        && isBoundedString(data.selectedTitleId, 0, 64)
+        && isBoundedString(data.selectedTitle, 0, 200)
+        && isBoundedString(data.selectedTagline, 0, 450)
+        && isBoundedString(data.outlineSummary, 0, 1200)
+        && isBoundedMapList(data.bonuses, 6)
+        && isBoundedMapList(data.coverConcepts, 4)
+        && isValidCoverConfig(data.coverConfig)
+        && data.chapterCount is number && data.chapterCount >= 0 && data.chapterCount <= 7
+        && data.completedChapterCount is number && data.completedChapterCount >= 0 && data.completedChapterCount <= 7
+        && data.totalWords is number && data.totalWords >= 0 && data.totalWords <= 500000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChapter(data, ebookId) {
+      return data.keys().hasAll([
+          'ownerId', 'ebookId', 'chapterNumber', 'title', 'subtitle', 'subchapters',
+          'status', 'openingHook', 'storyIllustration', 'conceptExplanation',
+          'lightHumor', 'summaryPoints', 'reflectionTasks', 'wordCount',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'ebookId', 'chapterNumber', 'title', 'subtitle', 'subchapters',
+          'status', 'openingHook', 'storyIllustration', 'conceptExplanation',
+          'lightHumor', 'summaryPoints', 'reflectionTasks', 'wordCount',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ebookId)
+        && data.ebookId == ebookId
+        && data.chapterNumber is number && data.chapterNumber >= 1 && data.chapterNumber <= 7
+        && isBoundedString(data.title, 0, 200)
+        && isBoundedString(data.subtitle, 0, 350)
+        && isBoundedMapList(data.subchapters, 3)
+        && data.status in ['outline', 'draft', 'done']
+        && isBoundedString(data.openingHook, 0, 8000)
+        && isBoundedString(data.storyIllustration, 0, 16000)
+        && isBoundedString(data.conceptExplanation, 0, 14000)
+        && isBoundedString(data.lightHumor, 0, 2000)
+        && isBoundedStringList(data.summaryPoints, 8)
+        && isBoundedStringList(data.reflectionTasks, 6)
+        && data.wordCount is number && data.wordCount >= 0 && data.wordCount <= 50000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isEbookOwner(ebookId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/ebooks/$(ebookId))
+        && get(/databases/$(database)/documents/ebooks/$(ebookId)).data.ownerId == request.auth.uid;
+    }
+
+    // --- Users Collection (Private PII) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwnerUid(userId);
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwnerUid(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isOwnerUid(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'photoURL', 'defaultAuthorName', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // --- Ebooks Collection ---
+    match /ebooks/{ebookId} {
+      allow get: if isValidId(ebookId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(ebookId)
+        && isValidEbook(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(ebookId)
+        && isValidEbook(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'rawMaterial', 'niche', 'targetAudience', 'tone', 'humorLevel',
+            'targetChapters', 'authorName', 'status', 'currentStep', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'summaryText', 'themes', 'status', 'currentStep', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'titleOptions', 'selectedTitleId', 'selectedTitle', 'selectedTagline',
+            'status', 'currentStep', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'outlineSummary', 'chapterCount', 'completedChapterCount',
+            'totalWords', 'status', 'currentStep', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'bonuses', 'status', 'currentStep', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'coverConcepts', 'coverConfig', 'status', 'currentStep', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'currentStep', 'status', 'chapterCount', 'completedChapterCount',
+            'totalWords', 'authorName', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerified()
+        && isValidId(ebookId)
+        && existing().ownerId == request.auth.uid;
+
+      // --- Chapters Subcollection ---
+      match /chapters/{chapterId} {
+        allow get: if isValidId(ebookId) && isValidId(chapterId) && isSignedIn() && existing().ownerId == request.auth.uid;
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid && resource.data.ebookId == ebookId;
+        allow create: if isVerified()
+          && isValidId(ebookId)
+          && isValidId(chapterId)
+          && isValidChapter(incoming(), ebookId)
+          && isEbookOwner(ebookId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerified()
+          && isValidId(ebookId)
+          && isValidId(chapterId)
+          && isValidChapter(incoming(), ebookId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().ebookId == existing().ebookId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isEbookOwner(ebookId)
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'chapterNumber', 'title', 'subtitle', 'subchapters', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'subtitle', 'status', 'openingHook', 'storyIllustration',
+              'conceptExplanation', 'lightHumor', 'summaryPoints', 'reflectionTasks',
+              'wordCount', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'chapterNumber', 'title', 'subtitle', 'subchapters', 'status',
+              'openingHook', 'storyIllustration', 'conceptExplanation', 'lightHumor',
+              'summaryPoints', 'reflectionTasks', 'wordCount', 'updatedAt'
+            ])
+          );
+        allow delete: if isVerified()
+          && isValidId(ebookId)
+          && isValidId(chapterId)
+          && existing().ownerId == request.auth.uid
+          && isEbookOwner(ebookId);
+      }
+    }
+  }
+}

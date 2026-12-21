@@ -1,0 +1,6 @@
+{
+  "name": "NaskahKit",
+  "description": "Studio penyusun ebook dan story book multi-pengguna berbasis alur 7 tahap lengkap dengan penyimpanan cloud, penulis bab, bonus pendukung, dan desain cover benda mati siap cetak.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

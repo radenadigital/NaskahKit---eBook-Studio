@@ -1,0 +1,267 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil privat penulis terdaftar di NaskahKit.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 180
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "defaultAuthorName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "defaultAuthorName", "createdAt", "updatedAt"]
+    },
+    "EbookProject": {
+      "title": "EbookProject",
+      "description": "Dokumen utama proyek ebook 7 tahap milik satu pengguna.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "in_progress", "completed"]
+        },
+        "currentStep": {
+          "type": "number"
+        },
+        "rawMaterial": {
+          "type": "string",
+          "maxLength": 25000
+        },
+        "niche": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "targetAudience": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "tone": {
+          "type": "string",
+          "enum": ["santai", "praktis", "emosional", "mentor"]
+        },
+        "humorLevel": {
+          "type": "string",
+          "enum": ["minimal", "ringan", "sedang"]
+        },
+        "targetChapters": {
+          "type": "number"
+        },
+        "authorName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "summaryText": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "themes": {
+          "type": "array"
+        },
+        "titleOptions": {
+          "type": "array"
+        },
+        "selectedTitleId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "selectedTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "selectedTagline": {
+          "type": "string",
+          "maxLength": 450
+        },
+        "outlineSummary": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "bonuses": {
+          "type": "array"
+        },
+        "coverConcepts": {
+          "type": "array"
+        },
+        "coverConfig": {
+          "type": "object"
+        },
+        "chapterCount": {
+          "type": "number"
+        },
+        "completedChapterCount": {
+          "type": "number"
+        },
+        "totalWords": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "status",
+        "currentStep",
+        "rawMaterial",
+        "niche",
+        "targetAudience",
+        "tone",
+        "humorLevel",
+        "targetChapters",
+        "authorName",
+        "summaryText",
+        "themes",
+        "titleOptions",
+        "selectedTitleId",
+        "selectedTitle",
+        "selectedTagline",
+        "outlineSummary",
+        "bonuses",
+        "coverConcepts",
+        "coverConfig",
+        "chapterCount",
+        "completedChapterCount",
+        "totalWords",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EbookChapter": {
+      "title": "EbookChapter",
+      "description": "Satu bab lengkap beserta 3 sub-bab dan naskah final di dalam subkoleksi proyek ebook.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ebookId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "chapterNumber": {
+          "type": "number"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 350
+        },
+        "subchapters": {
+          "type": "array"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["outline", "draft", "done"]
+        },
+        "openingHook": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "storyIllustration": {
+          "type": "string",
+          "maxLength": 16000
+        },
+        "conceptExplanation": {
+          "type": "string",
+          "maxLength": 14000
+        },
+        "lightHumor": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "summaryPoints": {
+          "type": "array"
+        },
+        "reflectionTasks": {
+          "type": "array"
+        },
+        "wordCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "ebookId",
+        "chapterNumber",
+        "title",
+        "subtitle",
+        "subchapters",
+        "status",
+        "openingHook",
+        "storyIllustration",
+        "conceptExplanation",
+        "lightHumor",
+        "summaryPoints",
+        "reflectionTasks",
+        "wordCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil privat pengguna terisolasi per UID."
+    },
+    "/ebooks/{ebookId}": {
+      "schema": { "$ref": "#/entities/EbookProject" },
+      "description": "Koleksi utama proyek ebook milik masing-masing pengguna."
+    },
+    "/ebooks/{ebookId}/chapters/{chapterId}": {
+      "schema": { "$ref": "#/entities/EbookChapter" },
+      "description": "Subkoleksi bab per proyek ebook agar ukuran dokumen induk tetap kecil."
+    }
+  }
+}
