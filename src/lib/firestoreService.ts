@@ -1,6 +1,7 @@
 import type { User } from 'firebase/auth';
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -14,6 +15,7 @@ import {
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from './firebase';
 import type {
+  AppSettings,
   BonusItem,
   ChapterStatus,
   CoverConcept,
@@ -25,9 +27,12 @@ import type {
   HumorLevel,
   Subchapter,
   TitleOption,
+  UserInvite,
   UserProfile,
+  UserRole,
+  UserStatus,
 } from '../types/ebook';
-import { countWordsFromChapter } from '../types/ebook';
+import { countWordsFromChapter, DEFAULT_APP_SETTINGS, isPrimaryAdminEmail } from '../types/ebook';
 
 function clip(val: string | undefined | null, max: number): string {
   return String(val ?? '').slice(0, max);
@@ -77,25 +82,100 @@ function normalizeCoverConfig(cfg: Partial<CoverConfig> | undefined): CoverConfi
   };
 }
 
-export async function ensureUserProfile(user: User): Promise<UserProfile> {
+export async function hashEmailKey(email: string): Promise<string> {
+  const normalized = email.trim().toLowerCase();
+  const data = new TextEncoder().encode(normalized);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+export async function getInviteByEmail(
+  email: string
+): Promise<{ inviteId: string; data: UserInvite } | null> {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized || !normalized.includes('@')) return null;
+  try {
+    const inviteId = await hashEmailKey(normalized);
+    const snap = await getDoc(doc(db, 'userInvites', inviteId));
+    if (!snap.exists()) return null;
+    const data = snap.data() as UserInvite;
+    return { inviteId, data };
+  } catch {
+    // Expected when no invite exists for a non-admin caller (prevents existence probing)
+    return null;
+  }
+}
+
+export async function getUserProfile(uid: string): Promise<UserProfile | null> {
+  const path = `users/${uid}`;
+  try {
+    const snap = await getDoc(doc(db, 'users', uid));
+    if (!snap.exists()) return null;
+    const data = snap.data() as UserProfile;
+    return {
+      ...data,
+      role: data.role || (data.email?.toLowerCase() === 'radena.digital@gmail.com' ? 'admin' : 'user'),
+      status: data.status || 'active',
+    };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.GET, path);
+  }
+}
+
+export async function ensureUserProfile(
+  user: User,
+  invite?: { inviteId: string; data: UserInvite } | null
+): Promise<UserProfile> {
   const path = `users/${user.uid}`;
   try {
     const ref = doc(db, 'users', user.uid);
     const snap = await getDoc(ref);
     if (snap.exists()) {
       const data = snap.data() as UserProfile;
-      return data;
+      return {
+        ...data,
+        role: data.role || (isPrimaryAdminEmail(user.email, user.emailVerified) ? 'admin' : 'user'),
+        status: data.status || 'active',
+      };
     }
+
+    const isSuper = isPrimaryAdminEmail(user.email, user.emailVerified);
+    const normalizedEmail = (user.email || '').trim().toLowerCase();
+    const matchedInvite =
+      !isSuper && invite && invite.data.email.toLowerCase() === normalizedEmail
+        ? invite
+        : null;
+
+    const fallbackName = clip(user.displayName || normalizedEmail.split('@')[0] || 'Penulis', 120);
     const profile: UserProfile = {
       uid: user.uid,
-      displayName: clip(user.displayName || user.email?.split('@')[0] || 'Penulis', 120),
-      email: clip(user.email || '', 180),
+      displayName: clip(matchedInvite?.data.displayName || fallbackName, 120),
+      email: clip(normalizedEmail, 180),
       ...(user.photoURL ? { photoURL: clip(user.photoURL, 500) } : {}),
-      defaultAuthorName: clip(user.displayName || user.email?.split('@')[0] || 'Penulis', 120),
+      defaultAuthorName: clip(matchedInvite?.data.defaultAuthorName || fallbackName, 120),
+      role: isSuper ? 'admin' : matchedInvite ? matchedInvite.data.role : 'user',
+      status: isSuper ? 'active' : matchedInvite ? matchedInvite.data.status : 'active',
+      ...(matchedInvite?.data.adminNote ? { adminNote: clip(matchedInvite.data.adminNote, 500) } : {}),
+      ...(matchedInvite ? { inviteId: matchedInvite.inviteId } : {}),
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
+
     await setDoc(ref, profile);
+
+    if (matchedInvite && !matchedInvite.data.claimedUid) {
+      try {
+        await updateDoc(doc(db, 'userInvites', matchedInvite.inviteId), {
+          claimedUid: user.uid,
+          updatedAt: serverTimestamp(),
+        });
+      } catch (claimErr) {
+        console.warn('Unable to mark invite as claimed:', claimErr);
+      }
+    }
+
     return profile;
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, path);
@@ -111,6 +191,311 @@ export async function updateDefaultAuthorName(uid: string, defaultAuthorName: st
     });
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, path);
+  }
+}
+
+export async function listAllUsers(): Promise<UserProfile[]> {
+  const path = 'users';
+  try {
+    const q = query(collection(db, path), limit(200));
+    const snap = await getDocs(q);
+    const rawItems = snap.docs.map((d) => {
+      const data = d.data() as UserProfile;
+      return {
+        ...data,
+        uid: data.uid || d.id,
+        email: (data.email || '').trim().toLowerCase(),
+        role: data.role || (data.email?.toLowerCase() === 'radena.digital@gmail.com' ? 'admin' : 'user'),
+        status: data.status || 'active',
+      };
+    });
+
+    // Deduplicate pending invites if a real Google-authenticated profile already exists for the same email
+    const realEmails = new Set(
+      rawItems.filter((u) => !u.invitePending && u.email).map((u) => u.email.toLowerCase())
+    );
+    const items = rawItems.filter(
+      (u) => !(u.invitePending && u.email && realEmails.has(u.email.toLowerCase()))
+    );
+
+    items.sort((a, b) => {
+      const aPrimary = a.email?.toLowerCase() === 'radena.digital@gmail.com' ? 1 : 0;
+      const bPrimary = b.email?.toLowerCase() === 'radena.digital@gmail.com' ? 1 : 0;
+      if (aPrimary !== bPrimary) return bPrimary - aPrimary;
+      const aAdmin = a.role === 'admin' ? 1 : 0;
+      const bAdmin = b.role === 'admin' ? 1 : 0;
+      if (aAdmin !== bAdmin) return bAdmin - aAdmin;
+      return toMillis(b.createdAt) - toMillis(a.createdAt);
+    });
+    return items;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, path);
+  }
+}
+
+export interface AdminUserEbookStat {
+  id: string;
+  ownerId: string;
+  totalWords: number;
+  status: EbookStatus;
+  completedChapterCount: number;
+}
+
+export async function listAllEbooksForAdmin(): Promise<AdminUserEbookStat[]> {
+  const path = 'ebooks';
+  try {
+    const q = query(collection(db, path), limit(500));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => {
+      const data = d.data() as Partial<EbookProject>;
+      return {
+        id: d.id,
+        ownerId: String(data.ownerId || ''),
+        totalWords: Number(data.totalWords || 0),
+        status: (data.status === 'completed' || data.status === 'in_progress' ? data.status : 'draft') as EbookStatus,
+        completedChapterCount: Number(data.completedChapterCount || 0),
+      };
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, path);
+  }
+}
+
+export async function updateUserRoleStatus(
+  targetUid: string,
+  patch: {
+    role?: UserRole;
+    status?: UserStatus;
+    adminNote?: string;
+  }
+): Promise<void> {
+  const path = `users/${targetUid}`;
+  const payload: Record<string, unknown> = {
+    updatedAt: serverTimestamp(),
+  };
+  if (patch.role !== undefined) payload.role = patch.role;
+  if (patch.status !== undefined) payload.status = patch.status;
+  if (patch.adminNote !== undefined) payload.adminNote = clip(patch.adminNote, 500);
+  try {
+    await updateDoc(doc(db, 'users', targetUid), payload);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, path);
+  }
+}
+
+export async function createManualUser(
+  adminUid: string,
+  input: {
+    displayName: string;
+    email: string;
+    defaultAuthorName: string;
+    role: UserRole;
+    status: UserStatus;
+    adminNote?: string;
+  }
+): Promise<UserProfile> {
+  const normalizedEmail = input.email.trim().toLowerCase();
+  const inviteId = await hashEmailKey(normalizedEmail);
+  const userDocId = makeId('invited');
+  const note = clip((input.adminNote || '').trim(), 500);
+
+  const invitePayload: UserInvite = {
+    email: clip(normalizedEmail, 180),
+    displayName: clip(input.displayName.trim(), 120),
+    defaultAuthorName: clip(input.defaultAuthorName.trim() || input.displayName.trim(), 120),
+    role: input.role,
+    status: input.status,
+    ...(note ? { adminNote: note } : {}),
+    userDocId,
+    createdBy: adminUid,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  const profilePayload: UserProfile = {
+    uid: userDocId,
+    displayName: clip(input.displayName.trim(), 120),
+    email: clip(normalizedEmail, 180),
+    defaultAuthorName: clip(input.defaultAuthorName.trim() || input.displayName.trim(), 120),
+    role: input.role,
+    status: input.status,
+    ...(note ? { adminNote: note } : {}),
+    invitePending: true,
+    inviteId,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    await setDoc(doc(db, 'userInvites', inviteId), invitePayload);
+    await setDoc(doc(db, 'users', userDocId), profilePayload);
+    return {
+      ...profilePayload,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `users/${userDocId}`);
+  }
+}
+
+export async function updateManualUser(
+  adminUid: string,
+  target: UserProfile,
+  patch: {
+    displayName: string;
+    email: string;
+    defaultAuthorName: string;
+    role: UserRole;
+    status: UserStatus;
+    adminNote: string;
+  }
+): Promise<UserProfile> {
+  const path = `users/${target.uid}`;
+  const isTargetSuper = target.email.toLowerCase() === 'radena.digital@gmail.com';
+  const normalizedEmail = isTargetSuper
+    ? target.email.toLowerCase()
+    : target.invitePending
+      ? patch.email.trim().toLowerCase()
+      : target.email.toLowerCase();
+
+  const cleanedName = clip(patch.displayName.trim(), 120);
+  const cleanedAuthor = clip(patch.defaultAuthorName.trim() || cleanedName, 120);
+  const cleanedNote = clip(patch.adminNote.trim(), 500);
+  const nextRole: UserRole = isTargetSuper ? 'admin' : patch.role;
+  const nextStatus: UserStatus = isTargetSuper ? 'active' : patch.status;
+
+  let nextInviteId = target.inviteId;
+
+  try {
+    if (target.invitePending && normalizedEmail !== target.email.toLowerCase()) {
+      // Email changed on pending user -> migrate invite document to new email hash
+      const newInviteId = await hashEmailKey(normalizedEmail);
+      await setDoc(doc(db, 'userInvites', newInviteId), {
+        email: clip(normalizedEmail, 180),
+        displayName: cleanedName,
+        defaultAuthorName: cleanedAuthor,
+        role: nextRole,
+        status: nextStatus,
+        ...(cleanedNote ? { adminNote: cleanedNote } : {}),
+        userDocId: target.uid,
+        createdBy: adminUid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      if (target.inviteId && target.inviteId !== newInviteId) {
+        try {
+          await deleteDoc(doc(db, 'userInvites', target.inviteId));
+        } catch {
+          // Ignore if previous invite was already removed
+        }
+      }
+      nextInviteId = newInviteId;
+    } else if (target.invitePending && target.inviteId) {
+      // Keep existing invite doc synchronized
+      await updateDoc(doc(db, 'userInvites', target.inviteId), {
+        displayName: cleanedName,
+        defaultAuthorName: cleanedAuthor,
+        role: nextRole,
+        status: nextStatus,
+        adminNote: cleanedNote,
+        userDocId: target.uid,
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    const updatePayload: Record<string, unknown> = {
+      displayName: cleanedName,
+      defaultAuthorName: cleanedAuthor,
+      role: nextRole,
+      status: nextStatus,
+      adminNote: cleanedNote,
+      updatedAt: serverTimestamp(),
+    };
+    if (target.invitePending) {
+      updatePayload.email = clip(normalizedEmail, 180);
+      if (nextInviteId) updatePayload.inviteId = nextInviteId;
+    }
+
+    await updateDoc(doc(db, 'users', target.uid), updatePayload);
+
+    return {
+      ...target,
+      displayName: cleanedName,
+      email: normalizedEmail,
+      defaultAuthorName: cleanedAuthor,
+      role: nextRole,
+      status: nextStatus,
+      adminNote: cleanedNote,
+      ...(nextInviteId ? { inviteId: nextInviteId } : {}),
+      updatedAt: new Date(),
+    };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteUserRecord(target: UserProfile): Promise<void> {
+  const path = `users/${target.uid}`;
+  try {
+    await deleteDoc(doc(db, 'users', target.uid));
+    if (target.inviteId) {
+      try {
+        await deleteDoc(doc(db, 'userInvites', target.inviteId));
+      } catch {
+        // Ignore if invite doc no longer exists
+      }
+    }
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
+  }
+}
+
+export async function getAppSettings(): Promise<AppSettings> {
+  const path = 'appSettings/global';
+  try {
+    const snap = await getDoc(doc(db, 'appSettings', 'global'));
+    if (!snap.exists()) return { ...DEFAULT_APP_SETTINGS };
+    const data = snap.data() as Partial<AppSettings>;
+    return {
+      studioName: clip(data.studioName || DEFAULT_APP_SETTINGS.studioName, 80) || DEFAULT_APP_SETTINGS.studioName,
+      maintenanceMode: Boolean(data.maintenanceMode),
+      allowNewRegistrations: data.allowNewRegistrations !== false,
+      defaultTargetChapters: Math.min(7, Math.max(5, Number(data.defaultTargetChapters ?? DEFAULT_APP_SETTINGS.defaultTargetChapters))),
+      defaultMaxProjectsPerUser: Math.min(100, Math.max(1, Number(data.defaultMaxProjectsPerUser ?? DEFAULT_APP_SETTINGS.defaultMaxProjectsPerUser))),
+      announcementBanner: clip(data.announcementBanner || '', 400),
+      updatedBy: data.updatedBy,
+      updatedAt: data.updatedAt,
+    };
+  } catch (err) {
+    console.warn('Unable to load appSettings, using defaults:', err);
+    return { ...DEFAULT_APP_SETTINGS };
+  }
+}
+
+export async function saveAppSettings(
+  adminUid: string,
+  settings: Omit<AppSettings, 'updatedBy' | 'updatedAt'>
+): Promise<AppSettings> {
+  const path = 'appSettings/global';
+  const normalized = {
+    studioName: clip(settings.studioName.trim() || DEFAULT_APP_SETTINGS.studioName, 80),
+    maintenanceMode: Boolean(settings.maintenanceMode),
+    allowNewRegistrations: Boolean(settings.allowNewRegistrations),
+    defaultTargetChapters: Math.min(7, Math.max(5, Number(settings.defaultTargetChapters || 5))),
+    defaultMaxProjectsPerUser: Math.min(100, Math.max(1, Number(settings.defaultMaxProjectsPerUser || 20))),
+    announcementBanner: clip(settings.announcementBanner, 400),
+    updatedBy: adminUid,
+    updatedAt: serverTimestamp(),
+  };
+  try {
+    await setDoc(doc(db, 'appSettings', 'global'), normalized);
+    return {
+      ...normalized,
+      updatedAt: new Date(),
+    };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
   }
 }
 

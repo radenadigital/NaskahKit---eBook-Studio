@@ -5,6 +5,10 @@ export type ChapterStatus = 'outline' | 'draft' | 'done';
 export type CoverBgMode = 'photo' | 'solid' | 'transparent';
 export type CoverTextPosition = 'top' | 'center' | 'bottom';
 export type CoverFontStyle = 'sans' | 'serif';
+export type UserRole = 'user' | 'admin';
+export type UserStatus = 'active' | 'suspended';
+
+export const PRIMARY_ADMIN_EMAIL = 'radena.digital@gmail.com';
 
 export interface TitleOption {
   id: string;
@@ -67,8 +71,51 @@ export interface UserProfile {
   email: string;
   photoURL?: string;
   defaultAuthorName: string;
+  role?: UserRole;
+  status?: UserStatus;
+  adminNote?: string;
+  invitePending?: boolean;
+  inviteId?: string;
   createdAt?: unknown;
   updatedAt?: unknown;
+}
+
+export interface UserInvite {
+  email: string;
+  displayName: string;
+  defaultAuthorName: string;
+  role: UserRole;
+  status: UserStatus;
+  adminNote?: string;
+  userDocId: string;
+  claimedUid?: string;
+  createdBy: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface AppSettings {
+  studioName: string;
+  maintenanceMode: boolean;
+  allowNewRegistrations: boolean;
+  defaultTargetChapters: number;
+  defaultMaxProjectsPerUser: number;
+  announcementBanner: string;
+  updatedBy?: string;
+  updatedAt?: unknown;
+}
+
+export const DEFAULT_APP_SETTINGS: AppSettings = {
+  studioName: 'NaskahKit - eBook Studio',
+  maintenanceMode: false,
+  allowNewRegistrations: true,
+  defaultTargetChapters: 5,
+  defaultMaxProjectsPerUser: 20,
+  announcementBanner: '',
+};
+
+export function isPrimaryAdminEmail(email?: string | null, emailVerified?: boolean | null): boolean {
+  return Boolean(emailVerified && email && email.toLowerCase() === PRIMARY_ADMIN_EMAIL);
 }
 
 export interface EbookProject {

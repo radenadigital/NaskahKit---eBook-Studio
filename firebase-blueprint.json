@@ -27,6 +27,26 @@
           "type": "string",
           "maxLength": 120
         },
+        "role": {
+          "type": "string",
+          "enum": ["user", "admin"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "suspended"]
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "invitePending": {
+          "type": "boolean"
+        },
+        "inviteId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"
@@ -36,7 +56,7 @@
           "format": "date-time"
         }
       },
-      "required": ["uid", "displayName", "email", "defaultAuthorName", "createdAt", "updatedAt"]
+      "required": ["uid", "displayName", "email", "defaultAuthorName", "role", "status", "createdAt", "updatedAt"]
     },
     "EbookProject": {
       "title": "EbookProject",
@@ -248,12 +268,132 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Pengaturan global studio yang hanya dapat diubah oleh Admin Utama atau Admin aktif.",
+      "type": "object",
+      "properties": {
+        "studioName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "maintenanceMode": {
+          "type": "boolean"
+        },
+        "allowNewRegistrations": {
+          "type": "boolean"
+        },
+        "defaultTargetChapters": {
+          "type": "number"
+        },
+        "defaultMaxProjectsPerUser": {
+          "type": "number"
+        },
+        "announcementBanner": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "studioName",
+        "maintenanceMode",
+        "allowNewRegistrations",
+        "defaultTargetChapters",
+        "defaultMaxProjectsPerUser",
+        "announcementBanner",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "UserInvite": {
+      "title": "UserInvite",
+      "description": "Undangan pengguna manual yang dibuat Admin Utama sebelum pengguna login Google pertama kali.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 180
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "defaultAuthorName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "admin"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "suspended"]
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "userDocId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "claimedUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "email",
+        "displayName",
+        "defaultAuthorName",
+        "role",
+        "status",
+        "userDocId",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserProfile" },
-      "description": "Profil privat pengguna terisolasi per UID."
+      "description": "Profil pengguna dengan isolasi PII dan kontrol akses berbasis peran (RBAC)."
+    },
+    "/userInvites/{inviteId}": {
+      "schema": { "$ref": "#/entities/UserInvite" },
+      "description": "Data undangan pengguna manual yang di-key dengan SHA-256 hash email huruf kecil."
+    },
+    "/appSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSettings" },
+      "description": "Pengaturan global ruang kerja studio pada dokumen global."
     },
     "/ebooks/{ebookId}": {
       "schema": { "$ref": "#/entities/EbookProject" },

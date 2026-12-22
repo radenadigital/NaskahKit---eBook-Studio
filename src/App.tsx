@@ -11,6 +11,10 @@ import {
   Loader2,
   LogOut,
   Menu,
+  Megaphone,
+  Settings,
+  ShieldAlert,
+  Wrench,
   X,
 } from 'lucide-react';
 import { auth, formatUserFriendlyDbError, googleProvider, testConnection } from './lib/firebase';
@@ -18,6 +22,9 @@ import {
   createEbook,
   deleteEbookWithChapters,
   ensureUserProfile,
+  getAppSettings,
+  getInviteByEmail,
+  getUserProfile,
   listEbookChapters,
   listUserEbooks,
   saveGeneratedOutline,
@@ -43,6 +50,7 @@ import {
 } from './lib/apiClient';
 import { buildManuscriptMarkdown, downloadTextFile, slugifyFilename } from './lib/exportUtils';
 import type {
+  AppSettings,
   BonusItem,
   CoverConcept,
   CoverConfig,
@@ -51,13 +59,14 @@ import type {
   TitleOption,
   UserProfile,
 } from './types/ebook';
-import { countWordsFromChapter } from './types/ebook';
+import { countWordsFromChapter, DEFAULT_APP_SETTINGS, isPrimaryAdminEmail } from './types/ebook';
 import type { NicheTemplate } from './lib/templates';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LandingView } from './components/LandingView';
 import { DashboardView } from './components/DashboardView';
 import { TemplatesView } from './components/TemplatesView';
 import { GuidelinesView } from './components/GuidelinesView';
+import { SettingsView } from './components/SettingsView';
 import { PrintManuscript } from './components/PrintManuscript';
 import { StepInputMaterial } from './components/steps/StepInputMaterial';
 import { StepSummaryThemes } from './components/steps/StepSummaryThemes';
@@ -67,7 +76,7 @@ import { StepChapterStudio } from './components/steps/StepChapterStudio';
 import { StepBonuses } from './components/steps/StepBonuses';
 import { StepCoverExport } from './components/steps/StepCoverExport';
 
-type AppRoute = 'dashboard' | 'templates' | 'guidelines' | 'editor';
+type AppRoute = 'dashboard' | 'templates' | 'guidelines' | 'settings' | 'editor';
 
 const WIZARD_STEPS = [
   { step: 1, label: 'Bahan Utama' },
@@ -82,6 +91,8 @@ const WIZARD_STEPS = [
 function WorkspaceApp() {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [appSettings, setAppSettings] = useState<AppSettings>({ ...DEFAULT_APP_SETTINGS });
+  const [registrationClosed, setRegistrationClosed] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -119,10 +130,29 @@ function WorkspaceApp() {
     testConnection();
     const unsub = onAuthStateChanged(auth, async (nextUser) => {
       setUser(nextUser);
+      setRegistrationClosed(false);
       if (nextUser) {
         try {
-          const prof = await ensureUserProfile(nextUser);
-          setProfile(prof);
+          const settings = await getAppSettings();
+          setAppSettings(settings);
+
+          const isSuper = isPrimaryAdminEmail(nextUser.email, nextUser.emailVerified);
+          const existing = await getUserProfile(nextUser.uid);
+
+          if (existing) {
+            setProfile(existing);
+          } else {
+            const invite =
+              !isSuper && nextUser.email ? await getInviteByEmail(nextUser.email) : null;
+
+            if (!isSuper && !settings.allowNewRegistrations && !invite) {
+              setProfile(null);
+              setRegistrationClosed(true);
+            } else {
+              const prof = await ensureUserProfile(nextUser, invite);
+              setProfile(prof);
+            }
+          }
         } catch (err) {
           console.error(err);
         }
@@ -138,6 +168,11 @@ function WorkspaceApp() {
     return unsub;
   }, []);
 
+  const isSuperAdmin = isPrimaryAdminEmail(user?.email, user?.emailVerified);
+  const isAdmin =
+    isSuperAdmin || (profile?.role === 'admin' && profile?.status !== 'suspended');
+  const isSuspended = Boolean(user && !isSuperAdmin && profile?.status === 'suspended');
+
   const refreshEbooks = useCallback(async (uid: string) => {
     setEbooksLoading(true);
     try {
@@ -151,10 +186,10 @@ function WorkspaceApp() {
   }, [showToast]);
 
   useEffect(() => {
-    if (authReady && user) {
+    if (authReady && user && !registrationClosed && !isSuspended) {
       refreshEbooks(user.uid);
     }
-  }, [authReady, user, refreshEbooks]);
+  }, [authReady, user, registrationClosed, isSuspended, refreshEbooks]);
 
   const handleSignIn = async () => {
     setAuthError(null);
@@ -204,9 +239,20 @@ function WorkspaceApp() {
 
   const handleCreateNew = async () => {
     if (!user) return;
+    if (!isAdmin && ebooks.length >= appSettings.defaultMaxProjectsPerUser) {
+      showToast(
+        'error',
+        `Batas maksimal ${appSettings.defaultMaxProjectsPerUser} proyek per akun telah tercapai.`
+      );
+      return;
+    }
     setCreating(true);
     try {
-      const eb = await createEbook(user.uid, profile?.defaultAuthorName || user.displayName || 'Penulis');
+      const eb = await createEbook(
+        user.uid,
+        profile?.defaultAuthorName || user.displayName || 'Penulis',
+        { targetChapters: appSettings.defaultTargetChapters }
+      );
       setEbooks((prev) => [eb, ...prev]);
       setActiveEbook(eb);
       setChapters([]);
@@ -814,23 +860,92 @@ function WorkspaceApp() {
     );
   }
 
+  if (registrationClosed) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F4F8F6] px-6">
+        <div className="max-w-md w-full bg-white border border-[#CFE0D8] rounded-xl p-8 text-center space-y-4">
+          <ShieldAlert className="w-10 h-10 text-[#B8862D] mx-auto" />
+          <h1 className="text-xl font-bold text-[#0A261D]">Pendaftaran Ditutup Sementara</h1>
+          <p className="text-sm text-[#3E6256] leading-relaxed">
+            Saat ini Admin Utama sedang menutup pendaftaran pengguna baru. Akun Google <span className="font-semibold text-[#0A261D]">{user.email}</span> belum terdaftar.
+          </p>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            className="w-full px-4 py-2.5 text-sm font-semibold bg-[#065F46] text-white rounded-lg hover:bg-[#044734] transition-colors"
+          >
+            Keluar Akun
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (isSuspended) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F4F8F6] px-6">
+        <div className="max-w-md w-full bg-white border border-red-200 rounded-xl p-8 text-center space-y-4">
+          <ShieldAlert className="w-10 h-10 text-red-600 mx-auto" />
+          <h1 className="text-xl font-bold text-[#0A261D]">Akun Dinonaktifkan Sementara</h1>
+          <p className="text-sm text-[#3E6256] leading-relaxed">
+            Akses akun <span className="font-semibold text-[#0A261D]">{user.email}</span> sedang dinonaktifkan oleh Admin Utama. Hubungi pengelola studio untuk informasi lebih lanjut.
+          </p>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            className="w-full px-4 py-2.5 text-sm font-semibold bg-[#065F46] text-white rounded-lg hover:bg-[#044734] transition-colors"
+          >
+            Keluar Akun
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (appSettings.maintenanceMode && !isAdmin) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F4F8F6] px-6">
+        <div className="max-w-md w-full bg-white border border-[#DFC99B] rounded-xl p-8 text-center space-y-4">
+          <Wrench className="w-10 h-10 text-[#B8862D] mx-auto" />
+          <h1 className="text-xl font-bold text-[#0A261D]">Studio Sedang Pemeliharaan</h1>
+          <p className="text-sm text-[#3E6256] leading-relaxed">
+            {appSettings.studioName} sedang menjalani pembaruan singkat. Silakan kembali beberapa saat lagi.
+          </p>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            className="w-full px-4 py-2.5 text-sm font-semibold bg-[#065F46] text-white rounded-lg hover:bg-[#044734] transition-colors"
+          >
+            Keluar Akun
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-white border-r border-[#CFE0D8] w-64">
-      <div className="h-16 px-5 border-b border-[#CFE0D8] flex items-center justify-between">
+    <div
+      className="flex flex-col h-full border-r border-[#00E676]/25 w-64"
+      style={{
+        background:
+          'radial-gradient(circle at 20% 8%, rgba(0, 230, 118, 0.2) 0%, transparent 45%), radial-gradient(circle at 80% 96%, rgba(0, 230, 118, 0.16) 0%, transparent 42%), linear-gradient(180deg, #02170D 0%, #05321C 58%, #0A6334 100%)',
+      }}
+    >
+      <div className="h-16 px-5 border-b border-[#00E676]/20 flex items-center justify-between">
         <button
           type="button"
           onClick={() => {
             setRoute('dashboard');
             setMobileMenuOpen(false);
           }}
-          className="text-[15px] font-bold tracking-tight text-[#0A261D] whitespace-nowrap truncate"
+          className="text-[15px] font-bold tracking-tight text-white whitespace-nowrap truncate"
         >
-          NaskahKit - eBook Studio
+          {appSettings.studioName || 'NaskahKit - eBook Studio'}
         </button>
         <button
           type="button"
           onClick={() => setMobileMenuOpen(false)}
-          className="lg:hidden p-1 text-[#527367]"
+          className="lg:hidden p-1 text-[#A7F3D0] hover:text-white"
           aria-label="Tutup menu"
         >
           <X className="w-5 h-5" />
@@ -846,7 +961,9 @@ function WorkspaceApp() {
               setMobileMenuOpen(false);
             }}
             className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
-              route === 'dashboard' ? 'bg-[#E6F2EC] text-[#065F46]' : 'text-[#214A3D] hover:bg-[#EDF4F0]'
+              route === 'dashboard'
+                ? 'bg-[#00C853]/20 text-[#4ADE80] border border-[#00E676]/35'
+                : 'text-[#D1FAE5] hover:bg-white/10 hover:text-white border border-transparent'
             }`}
           >
             <FolderKanban className="w-4 h-4 shrink-0" />
@@ -859,7 +976,9 @@ function WorkspaceApp() {
               setMobileMenuOpen(false);
             }}
             className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
-              route === 'templates' ? 'bg-[#E6F2EC] text-[#065F46]' : 'text-[#214A3D] hover:bg-[#EDF4F0]'
+              route === 'templates'
+                ? 'bg-[#00C853]/20 text-[#4ADE80] border border-[#00E676]/35'
+                : 'text-[#D1FAE5] hover:bg-white/10 hover:text-white border border-transparent'
             }`}
           >
             <LayoutTemplate className="w-4 h-4 shrink-0" />
@@ -872,17 +991,41 @@ function WorkspaceApp() {
               setMobileMenuOpen(false);
             }}
             className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
-              route === 'guidelines' ? 'bg-[#E6F2EC] text-[#065F46]' : 'text-[#214A3D] hover:bg-[#EDF4F0]'
+              route === 'guidelines'
+                ? 'bg-[#00C853]/20 text-[#4ADE80] border border-[#00E676]/35'
+                : 'text-[#D1FAE5] hover:bg-white/10 hover:text-white border border-transparent'
             }`}
           >
             <BookOpen className="w-4 h-4 shrink-0" />
             Panduan Prompt
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              setRoute('settings');
+              setMobileMenuOpen(false);
+            }}
+            className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+              route === 'settings'
+                ? 'bg-[#00C853]/20 text-[#4ADE80] border border-[#00E676]/35'
+                : 'text-[#D1FAE5] hover:bg-white/10 hover:text-white border border-transparent'
+            }`}
+          >
+            <span className="flex items-center gap-2.5 truncate">
+              <Settings className="w-4 h-4 shrink-0" />
+              Pengaturan
+            </span>
+            {isAdmin && (
+              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#D4A84F]/20 text-[#F0DDA8] border border-[#D4A84F]/45 shrink-0">
+                Admin
+              </span>
+            )}
+          </button>
         </div>
 
         {activeEbook && (
-          <div className="pt-4 border-t border-[#CFE0D8] space-y-2">
-            <p className="px-3 text-[11px] font-semibold text-[#749287]">
+          <div className="pt-4 border-t border-[#00E676]/20 space-y-2">
+            <p className="px-3 text-[11px] font-semibold text-[#86EFAC]/85">
               Alur Proyek Aktif
             </p>
             <div className="space-y-0.5">
@@ -907,15 +1050,15 @@ function WorkspaceApp() {
                     }}
                     className={`w-full flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-colors ${
                       isActive
-                        ? 'bg-[#E6F2EC] text-[#065F46] font-semibold'
-                        : 'text-[#3E6256] hover:bg-[#EDF4F0]'
+                        ? 'bg-[#00C853]/20 text-[#4ADE80] font-semibold border border-[#00E676]/30'
+                        : 'text-[#D1FAE5]/90 hover:bg-white/10 hover:text-white border border-transparent'
                     }`}
                   >
                     <span className="flex items-center gap-2 truncate">
                       <span className="font-mono text-[11px] tabular-nums">{s.step}.</span>
                       <span className="truncate">{s.label}</span>
                     </span>
-                    {isDone && !isActive && <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />}
+                    {isDone && !isActive && <Check className="w-3.5 h-3.5 text-[#4ADE80] shrink-0" />}
                   </button>
                 );
               })}
@@ -925,31 +1068,31 @@ function WorkspaceApp() {
       </nav>
 
       {/* Account footer */}
-      <div className="p-4 border-t border-[#CFE0D8] space-y-3">
+      <div className="p-4 border-t border-[#00E676]/20 space-y-3">
         <div className="flex items-center gap-2.5 min-w-0">
           {user.photoURL ? (
             <img
               src={user.photoURL}
               alt={user.displayName || 'Profil'}
               referrerPolicy="no-referrer"
-              className="w-8 h-8 rounded-full border border-[#CFE0D8] shrink-0"
+              className="w-8 h-8 rounded-full border border-[#00E676]/45 shrink-0"
             />
           ) : (
-            <div className="w-8 h-8 rounded-full bg-[#0C2E23] text-white text-xs font-semibold flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-full bg-[#00C853] text-[#02170D] text-xs font-bold flex items-center justify-center shrink-0">
               {(user.displayName || user.email || 'P').charAt(0).toUpperCase()}
             </div>
           )}
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-[#0A261D] truncate">
+            <p className="text-xs font-semibold text-white truncate">
               {user.displayName || 'Penulis'}
             </p>
-            <p className="text-[11px] text-[#527367] truncate">{user.email}</p>
+            <p className="text-[11px] text-[#A7F3D0] truncate">{user.email}</p>
           </div>
         </div>
         <button
           type="button"
           onClick={handleSignOut}
-          className="w-full flex items-center justify-center gap-2 px-3 py-1.5 text-xs font-medium text-[#3E6256] bg-[#EDF4F0] border border-[#CFE0D8] rounded-lg hover:bg-[#E2ECE7] hover:text-[#0A261D] transition-colors"
+          className="w-full flex items-center justify-center gap-2 px-3 py-1.5 text-xs font-medium text-[#D1FAE5] bg-white/10 border border-[#00E676]/30 rounded-lg hover:bg-white/20 hover:text-white transition-colors"
         >
           <LogOut className="w-3.5 h-3.5" />
           Keluar Akun
@@ -979,13 +1122,19 @@ function WorkspaceApp() {
 
         {/* Main Column */}
         <div className="flex-1 min-w-0 flex flex-col">
-          {/* Contextual Top Header */}
-          <header className="sticky top-0 z-20 h-16 bg-white border-b border-[#CFE0D8] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+          {/* Contextual Top Header - Green Lantern Theme */}
+          <header
+            className="sticky top-0 z-20 h-16 border-b border-[#00E676]/25 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4"
+            style={{
+              background:
+                'radial-gradient(circle at 86% 50%, rgba(0, 230, 118, 0.2) 0%, transparent 52%), linear-gradient(135deg, #02170D 0%, #05321C 58%, #0A6334 100%)',
+            }}
+          >
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
-                className="lg:hidden p-2 -ml-2 text-[#3E6256] hover:text-[#0A261D]"
+                className="lg:hidden p-2 -ml-2 text-[#D1FAE5] hover:text-white"
                 aria-label="Buka menu"
               >
                 <Menu className="w-5 h-5" />
@@ -995,19 +1144,21 @@ function WorkspaceApp() {
                 <button
                   type="button"
                   onClick={() => setRoute('dashboard')}
-                  className="text-[#527367] hover:text-[#0A261D] whitespace-nowrap shrink-0"
+                  className="text-[#A7F3D0] hover:text-white whitespace-nowrap shrink-0 transition-colors"
                 >
                   Ruang Kerja
                 </button>
-                <ChevronRight className="w-4 h-4 text-[#AEC4BB] shrink-0" />
-                <span className="font-semibold text-[#0A261D] truncate">
+                <ChevronRight className="w-4 h-4 text-[#4ADE80]/70 shrink-0" />
+                <span className="font-semibold text-white truncate">
                   {route === 'dashboard'
                     ? 'Semua Proyek'
                     : route === 'templates'
                       ? 'Template Niche'
                       : route === 'guidelines'
                         ? 'Panduan Prompt'
-                        : activeEbook?.selectedTitle || 'Draf Ebook Baru'}
+                        : route === 'settings'
+                          ? 'Pengaturan'
+                          : activeEbook?.selectedTitle || 'Draf Ebook Baru'}
                 </span>
               </div>
             </div>
@@ -1017,7 +1168,7 @@ function WorkspaceApp() {
                 <button
                   type="button"
                   onClick={handleQuickExportMd}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#214A3D] bg-white border border-[#CFE0D8] rounded-lg hover:bg-[#EDF4F0] whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#D1FAE5] bg-white/10 border border-[#00E676]/35 rounded-lg hover:bg-white/20 hover:text-white whitespace-nowrap shrink-0 transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" />
                   Unduh .md
@@ -1027,7 +1178,7 @@ function WorkspaceApp() {
                   type="button"
                   onClick={handleCreateNew}
                   disabled={creating}
-                  className="px-4 py-2 text-xs font-semibold bg-[#065F46] text-white rounded-lg hover:bg-[#044734] disabled:opacity-50 whitespace-nowrap shrink-0"
+                  className="px-4 py-2 text-xs font-semibold bg-[#00C853] text-[#02170D] rounded-lg hover:bg-[#00E676] disabled:opacity-50 whitespace-nowrap shrink-0 transition-colors shadow-[0_6px_18px_-6px_rgba(0,230,118,0.5)]"
                 >
                   {creating ? 'Membuat...' : 'Proyek Baru'}
                 </button>
@@ -1083,6 +1234,13 @@ function WorkspaceApp() {
 
           {/* Main Content */}
           <main className="flex-1 max-w-[1160px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            {appSettings.announcementBanner && (
+              <div className="mb-6 flex items-start gap-3 px-4 py-3 rounded-xl bg-[#F0DDA8]/35 border border-[#DFC99B] text-sm text-[#5C4110]">
+                <Megaphone className="w-4 h-4 text-[#B8862D] mt-0.5 shrink-0" />
+                <p className="leading-relaxed">{appSettings.announcementBanner}</p>
+              </div>
+            )}
+
             {route === 'dashboard' && (
               <DashboardView
                 ebooks={ebooks}
@@ -1104,6 +1262,19 @@ function WorkspaceApp() {
             )}
 
             {route === 'guidelines' && <GuidelinesView />}
+
+            {route === 'settings' && (
+              <SettingsView
+                user={user}
+                profile={profile}
+                appSettings={appSettings}
+                isSuperAdmin={isSuperAdmin}
+                isAdmin={isAdmin}
+                onProfileUpdated={(next) => setProfile(next)}
+                onAppSettingsUpdated={(next) => setAppSettings(next)}
+                onToast={showToast}
+              />
+            )}
 
             {route === 'editor' && activeEbook && (
               chaptersLoading ? (
@@ -1215,14 +1386,20 @@ function WorkspaceApp() {
             )}
           </main>
 
-          <footer className="border-t border-[#CFE0D8] bg-white/60 px-4 sm:px-6 lg:px-8 py-4">
-            <p className="max-w-[1160px] mx-auto text-center sm:text-left text-xs text-[#527367]">
+          <footer
+            className="border-t border-[#00E676]/30 px-4 sm:px-6 lg:px-8 py-4"
+            style={{
+              background:
+                'radial-gradient(circle at 82% 50%, rgba(0, 230, 118, 0.16) 0%, transparent 55%), linear-gradient(135deg, #02170D 0%, #05321C 58%, #0A6334 100%)',
+            }}
+          >
+            <p className="max-w-[1160px] mx-auto text-center sm:text-left text-xs text-[#A7F3D0]">
               Powered By Radena Digital (
               <a
                 href="https://mesindigital.web.id"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[#065F46] font-medium hover:text-[#044734] underline underline-offset-2"
+                className="text-[#4ADE80] font-medium hover:text-[#00E676] underline underline-offset-2 transition-colors"
               >
                 mesindigital.web.id
               </a>

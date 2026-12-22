@@ -16,6 +16,32 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
 
+    function isSuperAdmin() {
+      return isVerified() && request.auth.token.email.lower() == 'radena.digital@gmail.com';
+    }
+
+    function isAdminDoc(data) {
+      return data.keys().hasAll(['role', 'status'])
+        && data.role == 'admin'
+        && data.status == 'active';
+    }
+
+    function isAdmin() {
+      return isSuperAdmin()
+        || (
+          isVerified()
+          && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          && isAdminDoc(get(/databases/$(database)/documents/users/$(request.auth.uid)).data)
+        );
+    }
+
+    function isActiveAccount() {
+      return isSuperAdmin()
+        || !exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        || !('status' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data)
+        || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'active';
+    }
+
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
@@ -70,16 +96,83 @@ service cloud.firestore {
         && cfg.showFrame is bool;
     }
 
-    function isValidUserProfile(data) {
+    function isValidUserProfile(data, targetUid) {
       return data.keys().hasAll(['uid', 'displayName', 'email', 'defaultAuthorName', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'defaultAuthorName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'photoURL', 'defaultAuthorName',
+          'role', 'status', 'adminNote', 'invitePending', 'inviteId', 'createdAt', 'updatedAt'
+        ])
         && isValidId(data.uid)
-        && data.uid == request.auth.uid
+        && data.uid == targetUid
         && isBoundedString(data.displayName, 0, 120)
         && isBoundedString(data.email, 3, 180)
         && (!('photoURL' in data) || isBoundedString(data.photoURL, 0, 500))
         && isBoundedString(data.defaultAuthorName, 0, 120)
+        && (!('role' in data) || data.role in ['user', 'admin'])
+        && (!('status' in data) || data.status in ['active', 'suspended'])
+        && (!('adminNote' in data) || isBoundedString(data.adminNote, 0, 500))
+        && (!('invitePending' in data) || data.invitePending is bool)
+        && (!('inviteId' in data) || isValidId(data.inviteId))
         && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserInvite(data) {
+      return data.keys().hasAll([
+          'email', 'displayName', 'defaultAuthorName', 'role', 'status',
+          'userDocId', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'email', 'displayName', 'defaultAuthorName', 'role', 'status',
+          'adminNote', 'userDocId', 'claimedUid', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isBoundedString(data.email, 3, 180)
+        && isBoundedString(data.displayName, 0, 120)
+        && isBoundedString(data.defaultAuthorName, 0, 120)
+        && data.role in ['user', 'admin']
+        && data.status in ['active', 'suspended']
+        && (!('adminNote' in data) || isBoundedString(data.adminNote, 0, 500))
+        && isValidId(data.userDocId)
+        && (!('claimedUid' in data) || isValidId(data.claimedUid))
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isMatchingInviteClaim(data) {
+      return ('inviteId' in data)
+        && isValidId(data.inviteId)
+        && exists(/databases/$(database)/documents/userInvites/$(data.inviteId))
+        && get(/databases/$(database)/documents/userInvites/$(data.inviteId)).data.email.lower() == request.auth.token.email.lower()
+        && data.role == get(/databases/$(database)/documents/userInvites/$(data.inviteId)).data.role
+        && data.status == get(/databases/$(database)/documents/userInvites/$(data.inviteId)).data.status
+        && (
+          !('adminNote' in data)
+          || (
+            'adminNote' in get(/databases/$(database)/documents/userInvites/$(data.inviteId)).data
+            && data.adminNote == get(/databases/$(database)/documents/userInvites/$(data.inviteId)).data.adminNote
+          )
+        );
+    }
+
+    function isValidAppSettings(data) {
+      return data.keys().hasAll([
+          'studioName', 'maintenanceMode', 'allowNewRegistrations',
+          'defaultTargetChapters', 'defaultMaxProjectsPerUser',
+          'announcementBanner', 'updatedBy', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'studioName', 'maintenanceMode', 'allowNewRegistrations',
+          'defaultTargetChapters', 'defaultMaxProjectsPerUser',
+          'announcementBanner', 'updatedBy', 'updatedAt'
+        ])
+        && isBoundedString(data.studioName, 1, 80)
+        && data.maintenanceMode is bool
+        && data.allowNewRegistrations is bool
+        && data.defaultTargetChapters is number && data.defaultTargetChapters >= 5 && data.defaultTargetChapters <= 7
+        && data.defaultMaxProjectsPerUser is number && data.defaultMaxProjectsPerUser >= 1 && data.defaultMaxProjectsPerUser <= 100
+        && isBoundedString(data.announcementBanner, 0, 400)
+        && isValidId(data.updatedBy)
         && data.updatedAt is timestamp;
     }
 
@@ -165,41 +258,149 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/ebooks/$(ebookId)).data.ownerId == request.auth.uid;
     }
 
-    // --- Users Collection (Private PII) ---
+    // --- Users Collection (Private PII + RBAC + Manual CRUD by Admin Utama) ---
     match /users/{userId} {
-      allow get: if isValidId(userId) && isOwnerUid(userId);
-      allow list: if false;
+      allow get: if isValidId(userId) && (isOwnerUid(userId) || isAdmin());
+      allow list: if isAdmin();
       allow create: if isVerified()
         && isValidId(userId)
-        && isOwnerUid(userId)
-        && isValidUserProfile(incoming())
+        && isValidUserProfile(incoming(), userId)
         && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time;
+        && incoming().updatedAt == request.time
+        && (
+          // Self-registration (Super Admin or regular user or invite claim)
+          (
+            isOwnerUid(userId)
+            && incoming().email.lower() == request.auth.token.email.lower()
+            && (!('invitePending' in incoming()) || incoming().invitePending == false)
+            && (
+              (isSuperAdmin() && incoming().role == 'admin' && incoming().status == 'active' && !('adminNote' in incoming())) ||
+              (!isSuperAdmin() && incoming().role == 'user' && incoming().status == 'active' && !('adminNote' in incoming())) ||
+              (!isSuperAdmin() && isMatchingInviteClaim(incoming()))
+            )
+          ) ||
+          // Manual pending user creation by Admin Utama
+          (
+            isSuperAdmin()
+            && incoming().invitePending == true
+            && incoming().email.lower() != 'radena.digital@gmail.com'
+          )
+        );
       allow update: if isVerified()
         && isValidId(userId)
-        && isOwnerUid(userId)
-        && isValidUserProfile(incoming())
+        && isValidUserProfile(incoming(), userId)
         && incoming().uid == existing().uid
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly([
-          'displayName', 'photoURL', 'defaultAuthorName', 'updatedAt'
-        ]);
+        && (
+          // Action A: Owner edits own non-RBAC profile fields
+          (
+            isOwnerUid(userId)
+            && incoming().email == existing().email
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'photoURL', 'defaultAuthorName', 'updatedAt'
+            ])
+          ) ||
+          // Action B: Super Admin edits any user's metadata, role, status, or internal note
+          (
+            isSuperAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'email', 'defaultAuthorName', 'role', 'status', 'adminNote', 'inviteId', 'updatedAt'
+            ])
+            && (
+              incoming().email == existing().email
+              || (('invitePending' in existing()) && existing().invitePending == true && incoming().email.lower() != 'radena.digital@gmail.com')
+            )
+            && (
+              existing().email.lower() != 'radena.digital@gmail.com'
+              || (incoming().role == 'admin' && incoming().status == 'active' && incoming().email.lower() == 'radena.digital@gmail.com')
+            )
+          ) ||
+          // Action C: Promoted Admin manages status/adminNote of non-super-admin regular users
+          (
+            isAdmin()
+            && !isSuperAdmin()
+            && incoming().email == existing().email
+            && existing().email.lower() != 'radena.digital@gmail.com'
+            && (!('role' in existing()) || existing().role == 'user')
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'adminNote', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isSuperAdmin()
+        && isValidId(userId)
+        && userId != request.auth.uid
+        && existing().email.lower() != 'radena.digital@gmail.com';
+    }
+
+    // --- User Invites Collection (Admin Utama Manual Pre-Registration) ---
+    match /userInvites/{inviteId} {
+      allow get: if isVerified()
+        && isValidId(inviteId)
+        && (isAdmin() || (resource != null && existing().email.lower() == request.auth.token.email.lower()));
+      allow list: if isAdmin();
+      allow create: if isSuperAdmin()
+        && isValidId(inviteId)
+        && isValidUserInvite(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().email.lower() != 'radena.digital@gmail.com'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(inviteId)
+        && isValidUserInvite(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Super Admin edits invite details
+          (
+            isSuperAdmin()
+            && incoming().email == existing().email
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'defaultAuthorName', 'role', 'status', 'adminNote', 'userDocId', 'updatedAt'
+            ])
+          ) ||
+          // Invited user claims the invite on first Google Sign-In
+          (
+            existing().email.lower() == request.auth.token.email.lower()
+            && !('claimedUid' in existing())
+            && incoming().claimedUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'claimedUid', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isSuperAdmin() && isValidId(inviteId);
+    }
+
+    // --- Global App Settings (Managed by Admin Utama / Admins) ---
+    match /appSettings/{settingId} {
+      allow get: if isSignedIn() && settingId == 'global';
+      allow list: if false;
+      allow create, update: if isVerified()
+        && settingId == 'global'
+        && isValidAppSettings(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && isAdmin();
       allow delete: if false;
     }
 
     // --- Ebooks Collection ---
     match /ebooks/{ebookId} {
-      allow get: if isValidId(ebookId) && isSignedIn() && existing().ownerId == request.auth.uid;
-      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow get: if isValidId(ebookId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
       allow create: if isVerified()
         && isValidId(ebookId)
         && isValidEbook(incoming())
+        && isActiveAccount()
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isVerified()
         && isValidId(ebookId)
         && isValidEbook(incoming())
+        && isActiveAccount()
         && existing().ownerId == request.auth.uid
         && incoming().ownerId == existing().ownerId
         && incoming().createdAt == existing().createdAt
@@ -233,6 +434,7 @@ service cloud.firestore {
         );
       allow delete: if isVerified()
         && isValidId(ebookId)
+        && isActiveAccount()
         && existing().ownerId == request.auth.uid;
 
       // --- Chapters Subcollection ---
@@ -243,6 +445,7 @@ service cloud.firestore {
           && isValidId(ebookId)
           && isValidId(chapterId)
           && isValidChapter(incoming(), ebookId)
+          && isActiveAccount()
           && isEbookOwner(ebookId)
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
@@ -250,6 +453,7 @@ service cloud.firestore {
           && isValidId(ebookId)
           && isValidId(chapterId)
           && isValidChapter(incoming(), ebookId)
+          && isActiveAccount()
           && existing().ownerId == request.auth.uid
           && incoming().ownerId == existing().ownerId
           && incoming().ebookId == existing().ebookId
@@ -274,6 +478,7 @@ service cloud.firestore {
         allow delete: if isVerified()
           && isValidId(ebookId)
           && isValidId(chapterId)
+          && isActiveAccount()
           && existing().ownerId == request.auth.uid
           && isEbookOwner(ebookId);
       }
