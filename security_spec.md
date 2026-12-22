@@ -9,6 +9,8 @@
 6. **Global Settings Authority:** `/appSettings/global` is readable by signed-in users for studio defaults/banner/maintenance status, and writable strictly by `isAdmin()` with exact `updatedBy == request.auth.uid` and `updatedAt == request.time`.
 7. **Project Ownership & Suspension Gate:** Every `ebooks/{ebookId}` document has an immutable `ownerId` matching `request.auth.uid`. Writes require `isActiveAccount()`.
 8. **Chapter Relational Sync (Master Gate):** Every `ebooks/{ebookId}/chapters/{chapterId}` document must belong to an existing parent `ebooks/{ebookId}` whose `ownerId == request.auth.uid`, and `chapter.ebookId == ebookId`, `chapter.ownerId == request.auth.uid`.
+9. **Username Uniqueness & Anti-Scraping (`/usernames/{usernameKey}`):** Lowercase `^[a-z0-9_-]{3,30}$` keys allow exact `get` for pre-auth login lookup, strictly deny `list` and `update`, require `uid == request.auth.uid` and `email.lower() == request.auth.token.email.lower()` on `create`, and allow `delete` only by owner or `isSuperAdmin()`. Setting `username` on `/users/{userId}` requires owning `/usernames/{username}` and is immutable once set.
+10. **Email Verification Gate for Password Signups:** Email/Password accounts start with `email_verified: false`. All privileged/workspace writes (`/users`, `/userInvites`, `/appSettings`, `/ebooks`, `/chapters`, and `/api/ai/*`) require `email_verified == true`, preventing spoofing of Admin Utama or other emails.
 
 ## 2. Attack Payload Matrix
 1. **Cross-user profile read:** User B tries `GET /users/userA`. Expected: `PERMISSION_DENIED`.
@@ -23,3 +25,7 @@
 10. **Identity spoofing on ebook create:** User A creates `/ebooks/e1` with `ownerId: "userB"`. Expected: `PERMISSION_DENIED`.
 11. **Suspended user write:** Suspended User C creates/updates `/ebooks/e1`. Expected: `PERMISSION_DENIED`.
 12. **Orphan chapter create:** User A creates `/ebooks/nonexistent/chapters/c1`. Expected: `PERMISSION_DENIED`.
+13. **Username list scraping:** Anonymous or signed-in user tries `LIST /usernames`. Expected: `PERMISSION_DENIED`.
+14. **Username hijacking / overwrite:** User B tries `UPDATE /usernames/admin_user` or sets another user's username on `/users/userB`. Expected: `PERMISSION_DENIED`.
+15. **Unverified email/password admin spoofing:** Unverified Email/Password user tries `CREATE /users/uid` or `CREATE /ebooks/e1` or calling `/api/ai/*`. Expected: `PERMISSION_DENIED` / `403`.
+

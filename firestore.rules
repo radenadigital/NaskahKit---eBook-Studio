@@ -46,6 +46,10 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidUsername(val) {
+      return val is string && val.size() >= 3 && val.size() <= 30 && val.matches('^[a-z0-9_\\-]+$');
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -96,11 +100,22 @@ service cloud.firestore {
         && cfg.showFrame is bool;
     }
 
+    function isValidUsernameDoc(data, usernameKey) {
+      return data.keys().hasAll(['username', 'email', 'uid', 'createdAt'])
+        && data.keys().hasOnly(['username', 'email', 'uid', 'createdAt'])
+        && isValidUsername(data.username)
+        && data.username == usernameKey
+        && isBoundedString(data.email, 3, 180)
+        && isValidId(data.uid)
+        && data.createdAt is timestamp;
+    }
+
     function isValidUserProfile(data, targetUid) {
       return data.keys().hasAll(['uid', 'displayName', 'email', 'defaultAuthorName', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly([
           'uid', 'displayName', 'email', 'photoURL', 'defaultAuthorName',
-          'role', 'status', 'adminNote', 'invitePending', 'inviteId', 'createdAt', 'updatedAt'
+          'role', 'status', 'adminNote', 'invitePending', 'inviteId', 'username',
+          'createdAt', 'updatedAt'
         ])
         && isValidId(data.uid)
         && data.uid == targetUid
@@ -113,6 +128,7 @@ service cloud.firestore {
         && (!('adminNote' in data) || isBoundedString(data.adminNote, 0, 500))
         && (!('invitePending' in data) || data.invitePending is bool)
         && (!('inviteId' in data) || isValidId(data.inviteId))
+        && (!('username' in data) || isValidUsername(data.username))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -258,6 +274,30 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/ebooks/$(ebookId)).data.ownerId == request.auth.uid;
     }
 
+    function ownsUsername(username) {
+      return isValidUsername(username)
+        && exists(/databases/$(database)/documents/usernames/$(username))
+        && get(/databases/$(database)/documents/usernames/$(username)).data.uid == request.auth.uid;
+    }
+
+    // --- Username Lookup Index (No Listing / No Hijacking) ---
+    match /usernames/{usernameKey} {
+      allow get: if isValidUsername(usernameKey);
+      allow list: if false;
+      allow create: if isSignedIn()
+        && ('email' in request.auth.token)
+        && request.auth.token.email is string
+        && isValidUsername(usernameKey)
+        && isValidUsernameDoc(incoming(), usernameKey)
+        && incoming().uid == request.auth.uid
+        && incoming().email.lower() == request.auth.token.email.lower()
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isSignedIn()
+        && isValidUsername(usernameKey)
+        && (existing().uid == request.auth.uid || isSuperAdmin());
+    }
+
     // --- Users Collection (Private PII + RBAC + Manual CRUD by Admin Utama) ---
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwnerUid(userId) || isAdmin());
@@ -273,6 +313,7 @@ service cloud.firestore {
             isOwnerUid(userId)
             && incoming().email.lower() == request.auth.token.email.lower()
             && (!('invitePending' in incoming()) || incoming().invitePending == false)
+            && (!('username' in incoming()) || ownsUsername(incoming().username))
             && (
               (isSuperAdmin() && incoming().role == 'admin' && incoming().status == 'active' && !('adminNote' in incoming())) ||
               (!isSuperAdmin() && incoming().role == 'user' && incoming().status == 'active' && !('adminNote' in incoming())) ||
@@ -293,13 +334,15 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          // Action A: Owner edits own non-RBAC profile fields
+          // Action A: Owner edits own non-RBAC profile fields (username can only be set once)
           (
             isOwnerUid(userId)
             && incoming().email == existing().email
             && incoming().diff(existing()).affectedKeys().hasOnly([
-              'displayName', 'photoURL', 'defaultAuthorName', 'updatedAt'
+              'displayName', 'photoURL', 'defaultAuthorName', 'username', 'updatedAt'
             ])
+            && (!('username' in existing()) || incoming().username == existing().username)
+            && (!('username' in incoming()) || ('username' in existing() && incoming().username == existing().username) || ownsUsername(incoming().username))
           ) ||
           // Action B: Super Admin edits any user's metadata, role, status, or internal note
           (
@@ -361,7 +404,7 @@ service cloud.firestore {
               'displayName', 'defaultAuthorName', 'role', 'status', 'adminNote', 'userDocId', 'updatedAt'
             ])
           ) ||
-          // Invited user claims the invite on first Google Sign-In
+          // Invited user claims the invite on first sign-in
           (
             existing().email.lower() == request.auth.token.email.lower()
             && !('claimedUid' in existing())

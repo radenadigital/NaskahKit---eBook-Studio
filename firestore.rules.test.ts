@@ -24,4 +24,8 @@ export const DIRTY_DOZEN_CASES: SecurityTestCase[] = [
   { id: 10, name: 'Identity spoofing on ebook create', operation: 'create', path: '/ebooks/e1', expected: 'PERMISSION_DENIED', rationale: 'ownerId must equal request.auth.uid.' },
   { id: 11, name: 'Suspended user ebook write', operation: 'create', path: '/ebooks/e1', expected: 'PERMISSION_DENIED', rationale: 'isActiveAccount() blocks writes by suspended accounts.' },
   { id: 12, name: 'Orphan chapter create', operation: 'create', path: '/ebooks/nonexistent/chapters/c1', expected: 'PERMISSION_DENIED', rationale: 'isEbookOwner verifies parent exists.' },
+  { id: 13, name: 'Username list scraping', operation: 'list', path: '/usernames', expected: 'PERMISSION_DENIED', rationale: 'Only exact get by valid usernameKey is allowed.' },
+  { id: 14, name: 'Username hijack or overwrite', operation: 'update', path: '/usernames/budi_penulis', expected: 'PERMISSION_DENIED', rationale: 'Username documents are immutable and profile claim checks ownsUsername().' },
+  { id: 15, name: 'Unverified email/password workspace write', operation: 'create', path: '/ebooks/e1', expected: 'PERMISSION_DENIED', rationale: 'isVerified() requires email_verified == true for workspace and admin access.' },
 ];
+

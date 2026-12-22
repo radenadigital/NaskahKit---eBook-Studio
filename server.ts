@@ -63,7 +63,7 @@ async function requireAuth(
   }
   const authHeader = req.headers.authorization || '';
   if (!authHeader.startsWith('Bearer ')) {
-    res.status(401).json({ error: 'Silakan masuk dengan akun Google terlebih dahulu.' });
+    res.status(401).json({ error: 'Silakan masuk terlebih dahulu menggunakan Google atau Username & Password.' });
     return;
   }
   const token = authHeader.slice('Bearer '.length).trim();
@@ -82,7 +82,7 @@ async function requireAuth(
       return;
     }
     if (payload.email_verified !== true) {
-      res.status(403).json({ error: 'Email akun Google perlu terverifikasi untuk memakai fitur AI.' });
+      res.status(403).json({ error: 'Email akun Anda perlu diverifikasi terlebih dahulu untuk memakai fitur AI.' });
       return;
     }
     req.user = {

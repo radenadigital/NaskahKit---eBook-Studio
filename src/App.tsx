@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import { onAuthStateChanged, sendEmailVerification, signInWithPopup, signOut, type User } from 'firebase/auth';
 import {
   AlertCircle,
   BookOpen,
@@ -10,8 +10,10 @@ import {
   LayoutTemplate,
   Loader2,
   LogOut,
+  MailCheck,
   Menu,
   Megaphone,
+  RefreshCw,
   Settings,
   ShieldAlert,
   Wrench,
@@ -96,6 +98,9 @@ function WorkspaceApp() {
   const [authReady, setAuthReady] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [verifyBusy, setVerifyBusy] = useState(false);
+  const [verifyNotice, setVerifyNotice] = useState<string | null>(null);
+  const [isEmailVerified, setIsEmailVerified] = useState(false);
 
   const [route, setRoute] = useState<AppRoute>('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -126,33 +131,50 @@ function WorkspaceApp() {
     }, 4000);
   }, []);
 
+  const hydrateVerifiedUser = useCallback(async (nextUser: User) => {
+    const settings = await getAppSettings();
+    setAppSettings(settings);
+
+    const isSuper = isPrimaryAdminEmail(nextUser.email, nextUser.emailVerified);
+    const existing = await getUserProfile(nextUser.uid);
+
+    if (existing) {
+      setProfile(existing);
+      setRegistrationClosed(false);
+    } else {
+      const invite =
+        !isSuper && nextUser.email ? await getInviteByEmail(nextUser.email) : null;
+
+      if (!isSuper && !settings.allowNewRegistrations && !invite) {
+        setProfile(null);
+        setRegistrationClosed(true);
+      } else {
+        const prof = await ensureUserProfile(nextUser, invite);
+        setProfile(prof);
+        setRegistrationClosed(false);
+      }
+    }
+  }, []);
+
   useEffect(() => {
     testConnection();
     const unsub = onAuthStateChanged(auth, async (nextUser) => {
       setUser(nextUser);
+      setIsEmailVerified(Boolean(nextUser?.emailVerified));
       setRegistrationClosed(false);
+      setVerifyNotice(null);
       if (nextUser) {
+        if (!nextUser.emailVerified) {
+          // Do not touch protected Firestore collections until email is verified
+          setProfile(null);
+          setEbooks([]);
+          setActiveEbook(null);
+          setChapters([]);
+          setAuthReady(true);
+          return;
+        }
         try {
-          const settings = await getAppSettings();
-          setAppSettings(settings);
-
-          const isSuper = isPrimaryAdminEmail(nextUser.email, nextUser.emailVerified);
-          const existing = await getUserProfile(nextUser.uid);
-
-          if (existing) {
-            setProfile(existing);
-          } else {
-            const invite =
-              !isSuper && nextUser.email ? await getInviteByEmail(nextUser.email) : null;
-
-            if (!isSuper && !settings.allowNewRegistrations && !invite) {
-              setProfile(null);
-              setRegistrationClosed(true);
-            } else {
-              const prof = await ensureUserProfile(nextUser, invite);
-              setProfile(prof);
-            }
-          }
+          await hydrateVerifiedUser(nextUser);
         } catch (err) {
           console.error(err);
         }
@@ -166,9 +188,9 @@ function WorkspaceApp() {
       setAuthReady(true);
     });
     return unsub;
-  }, []);
+  }, [hydrateVerifiedUser]);
 
-  const isSuperAdmin = isPrimaryAdminEmail(user?.email, user?.emailVerified);
+  const isSuperAdmin = isPrimaryAdminEmail(user?.email, isEmailVerified);
   const isAdmin =
     isSuperAdmin || (profile?.role === 'admin' && profile?.status !== 'suspended');
   const isSuspended = Boolean(user && !isSuperAdmin && profile?.status === 'suspended');
@@ -186,10 +208,10 @@ function WorkspaceApp() {
   }, [showToast]);
 
   useEffect(() => {
-    if (authReady && user && !registrationClosed && !isSuspended) {
+    if (authReady && user && isEmailVerified && !registrationClosed && !isSuspended) {
       refreshEbooks(user.uid);
     }
-  }, [authReady, user, registrationClosed, isSuspended, refreshEbooks]);
+  }, [authReady, user, isEmailVerified, registrationClosed, isSuspended, refreshEbooks]);
 
   const handleSignIn = async () => {
     setAuthError(null);
@@ -209,7 +231,54 @@ function WorkspaceApp() {
   };
 
   const handleSignOut = async () => {
+    setVerifyNotice(null);
     await signOut(auth);
+  };
+
+  const handleRecheckVerification = async () => {
+    if (!auth.currentUser) return;
+    setVerifyBusy(true);
+    setVerifyNotice(null);
+    try {
+      await auth.currentUser.reload();
+      await auth.currentUser.getIdToken(true);
+      const refreshed = auth.currentUser;
+      if (refreshed.emailVerified) {
+        setUser(refreshed);
+        setIsEmailVerified(true);
+        await hydrateVerifiedUser(refreshed);
+      } else {
+        setVerifyNotice(
+          'Email Anda belum terverifikasi. Klik tautan di kotak masuk atau folder spam, lalu tekan tombol ini lagi.'
+        );
+      }
+    } catch {
+      setVerifyNotice('Gagal memeriksa status verifikasi. Silakan coba lagi.');
+    } finally {
+      setVerifyBusy(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    if (!auth.currentUser) return;
+    setVerifyBusy(true);
+    setVerifyNotice(null);
+    try {
+      await sendEmailVerification(auth.currentUser);
+      setVerifyNotice(
+        `Email verifikasi baru telah dikirim ke ${auth.currentUser.email}. Periksa kotak masuk atau folder spam.`
+      );
+    } catch (err) {
+      const code =
+        err && typeof err === 'object' && 'code' in err ? String((err as { code?: unknown }).code) : '';
+      if (code === 'auth/too-many-requests') {
+        setVerifyNotice('Email verifikasi baru saja dikirim. Mohon tunggu sebentar sebelum mengirim ulang.');
+      } else {
+        setVerifyNotice('Gagal mengirim ulang email verifikasi. Coba beberapa saat lagi.');
+      }
+    } finally {
+      setVerifyBusy(false);
+    }
   };
 
   const openEbook = async (ebook: EbookProject) => {
@@ -860,6 +929,62 @@ function WorkspaceApp() {
     );
   }
 
+  if (!isEmailVerified) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F4F8F6] px-6">
+        <div className="max-w-md w-full bg-white border border-[#CFE0D8] rounded-xl p-8 text-center space-y-5 shadow-sm">
+          <div className="w-12 h-12 rounded-full bg-[#E6F2EC] border border-[#CFE0D8] flex items-center justify-center mx-auto">
+            <MailCheck className="w-6 h-6 text-[#065F46]" />
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-xl font-bold text-[#0A261D]">Verifikasi Email Diperlukan</h1>
+            <p className="text-sm text-[#3E6256] leading-relaxed">
+              Kami telah mengirim tautan verifikasi ke{' '}
+              <span className="font-semibold text-[#0A261D]">{user.email}</span>. Silakan klik tautan tersebut untuk mengaktifkan akses ruang kerja dan menjaga keamanan akun Anda.
+            </p>
+          </div>
+
+          {verifyNotice && (
+            <p className="text-xs text-[#5C4110] bg-[#F0DDA8]/40 border border-[#DFC99B] rounded-lg px-3.5 py-2.5 leading-relaxed">
+              {verifyNotice}
+            </p>
+          )}
+
+          <div className="space-y-2.5">
+            <button
+              type="button"
+              disabled={verifyBusy}
+              onClick={handleRecheckVerification}
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold bg-[#065F46] text-white rounded-lg hover:bg-[#044734] disabled:opacity-60 transition-colors"
+            >
+              {verifyBusy ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <RefreshCw className="w-4 h-4" />
+              )}
+              Saya Sudah Verifikasi (Cek Ulang)
+            </button>
+            <button
+              type="button"
+              disabled={verifyBusy}
+              onClick={handleResendVerification}
+              className="w-full px-4 py-2.5 text-xs font-semibold text-[#065F46] bg-[#F4F8F6] border border-[#CFE0D8] rounded-lg hover:bg-[#E6F2EC] disabled:opacity-60 transition-colors"
+            >
+              Kirim Ulang Email Verifikasi
+            </button>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="w-full px-4 py-2 text-xs font-medium text-[#527367] hover:text-[#0A261D]"
+            >
+              Keluar Akun
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (registrationClosed) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F4F8F6] px-6">
@@ -867,7 +992,7 @@ function WorkspaceApp() {
           <ShieldAlert className="w-10 h-10 text-[#B8862D] mx-auto" />
           <h1 className="text-xl font-bold text-[#0A261D]">Pendaftaran Ditutup Sementara</h1>
           <p className="text-sm text-[#3E6256] leading-relaxed">
-            Saat ini Admin Utama sedang menutup pendaftaran pengguna baru. Akun Google <span className="font-semibold text-[#0A261D]">{user.email}</span> belum terdaftar.
+            Saat ini Admin Utama sedang menutup pendaftaran pengguna baru. Akun <span className="font-semibold text-[#0A261D]">{user.email}</span> belum terdaftar.
           </p>
           <button
             type="button"

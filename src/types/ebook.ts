@@ -69,6 +69,7 @@ export interface UserProfile {
   uid: string;
   displayName: string;
   email: string;
+  username?: string;
   photoURL?: string;
   defaultAuthorName: string;
   role?: UserRole;
@@ -78,6 +79,13 @@ export interface UserProfile {
   inviteId?: string;
   createdAt?: unknown;
   updatedAt?: unknown;
+}
+
+export interface UsernameIndex {
+  username: string;
+  email: string;
+  uid: string;
+  createdAt?: unknown;
 }
 
 export interface UserInvite {

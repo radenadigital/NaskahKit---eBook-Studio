@@ -78,7 +78,7 @@ export function formatUserFriendlyDbError(error: unknown): string {
     return 'Kuota harian database sedang penuh. Silakan coba lagi setelah reset harian.';
   }
   if (raw.includes('permission-denied') || raw.includes('Missing or insufficient permissions')) {
-    return 'Akses penyimpanan ditolak. Pastikan Anda masuk dengan akun Google terverifikasi.';
+    return 'Akses penyimpanan ditolak. Pastikan Anda masuk dengan akun yang sudah terverifikasi (Google atau Email/Password).';
   }
   return 'Terjadi kendala saat menyimpan ke cloud. Silakan coba lagi.';
 }

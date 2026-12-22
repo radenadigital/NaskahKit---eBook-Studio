@@ -28,11 +28,107 @@ import type {
   Subchapter,
   TitleOption,
   UserInvite,
+  UsernameIndex,
   UserProfile,
   UserRole,
   UserStatus,
 } from '../types/ebook';
 import { countWordsFromChapter, DEFAULT_APP_SETTINGS, isPrimaryAdminEmail } from '../types/ebook';
+
+export const USERNAME_REGEX = /^[a-z0-9_-]{3,30}$/;
+export const PENDING_USERNAME_STORAGE_KEY = 'naskahkit_pending_username';
+
+export function normalizeUsername(raw: string): string {
+  return raw.trim().toLowerCase().replace(/^@+/, '');
+}
+
+export function isValidUsernameFormat(raw: string): boolean {
+  return USERNAME_REGEX.test(normalizeUsername(raw));
+}
+
+export async function resolveEmailByUsername(rawUsername: string): Promise<string | null> {
+  const key = normalizeUsername(rawUsername);
+  if (!USERNAME_REGEX.test(key)) return null;
+  try {
+    const snap = await getDoc(doc(db, 'usernames', key));
+    if (!snap.exists()) return null;
+    const data = snap.data() as Partial<UsernameIndex>;
+    return typeof data.email === 'string' && data.email.includes('@')
+      ? data.email.trim().toLowerCase()
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function reserveUsername(
+  uid: string,
+  rawUsername: string,
+  email: string
+): Promise<string> {
+  const key = normalizeUsername(rawUsername);
+  if (!USERNAME_REGEX.test(key)) {
+    throw new Error('Username harus 3–30 karakter (huruf kecil, angka, "_" atau "-").');
+  }
+  const normalizedEmail = email.trim().toLowerCase();
+  const payload = {
+    username: key,
+    email: clip(normalizedEmail, 180),
+    uid,
+    createdAt: serverTimestamp(),
+  };
+  await setDoc(doc(db, 'usernames', key), payload);
+  return key;
+}
+
+export async function claimUsernameForProfile(
+  uid: string,
+  rawUsername: string,
+  email: string
+): Promise<string> {
+  const key = normalizeUsername(rawUsername);
+  if (!USERNAME_REGEX.test(key)) {
+    throw new Error('Username harus 3–30 karakter (huruf kecil, angka, "_" atau "-").');
+  }
+  const ref = doc(db, 'usernames', key);
+  const existing = await getDoc(ref);
+  if (existing.exists()) {
+    const data = existing.data() as Partial<UsernameIndex>;
+    if (data.uid !== uid) {
+      throw new Error('Username sudah digunakan akun lain. Pilih username berbeda.');
+    }
+  } else {
+    await reserveUsername(uid, key, email);
+  }
+  try {
+    await updateDoc(doc(db, 'users', uid), {
+      username: key,
+      updatedAt: serverTimestamp(),
+    });
+    return key;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `users/${uid}`);
+  }
+}
+
+async function resolveOwnedPendingUsername(uid: string): Promise<string | null> {
+  try {
+    const raw = localStorage.getItem(PENDING_USERNAME_STORAGE_KEY);
+    if (!raw) return null;
+    const key = normalizeUsername(raw);
+    if (!USERNAME_REGEX.test(key)) {
+      localStorage.removeItem(PENDING_USERNAME_STORAGE_KEY);
+      return null;
+    }
+    const snap = await getDoc(doc(db, 'usernames', key));
+    if (snap.exists() && (snap.data() as Partial<UsernameIndex>).uid === uid) {
+      return key;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 function clip(val: string | undefined | null, max: number): string {
   return String(val ?? '').slice(0, max);
@@ -149,10 +245,12 @@ export async function ensureUserProfile(
         : null;
 
     const fallbackName = clip(user.displayName || normalizedEmail.split('@')[0] || 'Penulis', 120);
+    const pendingUsername = await resolveOwnedPendingUsername(user.uid);
     const profile: UserProfile = {
       uid: user.uid,
       displayName: clip(matchedInvite?.data.displayName || fallbackName, 120),
       email: clip(normalizedEmail, 180),
+      ...(pendingUsername ? { username: pendingUsername } : {}),
       ...(user.photoURL ? { photoURL: clip(user.photoURL, 500) } : {}),
       defaultAuthorName: clip(matchedInvite?.data.defaultAuthorName || fallbackName, 120),
       role: isSuper ? 'admin' : matchedInvite ? matchedInvite.data.role : 'user',
@@ -164,6 +262,14 @@ export async function ensureUserProfile(
     };
 
     await setDoc(ref, profile);
+
+    if (pendingUsername) {
+      try {
+        localStorage.removeItem(PENDING_USERNAME_STORAGE_KEY);
+      } catch {
+        // Ignore storage cleanup failures
+      }
+    }
 
     if (matchedInvite && !matchedInvite.data.claimedUid) {
       try {
@@ -439,6 +545,13 @@ export async function deleteUserRecord(target: UserProfile): Promise<void> {
   const path = `users/${target.uid}`;
   try {
     await deleteDoc(doc(db, 'users', target.uid));
+    if (target.username) {
+      try {
+        await deleteDoc(doc(db, 'usernames', normalizeUsername(target.username)));
+      } catch {
+        // Ignore if username index no longer exists
+      }
+    }
     if (target.inviteId) {
       try {
         await deleteDoc(doc(db, 'userInvites', target.inviteId));

@@ -1,6 +1,7 @@
-import React from 'react';
-import { ArrowRight, BookOpen, Check, Layers, ShieldCheck, Sliders } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowRight, BookOpen, Check, KeyRound, Layers, ShieldCheck, Sliders } from 'lucide-react';
 import { COVER_PRESETS, HERO_STUDIO_IMAGE } from '../lib/coverPresets';
+import { PasswordAuthModal } from './PasswordAuthModal';
 
 interface LandingViewProps {
   onSignIn: () => void;
@@ -22,6 +23,8 @@ export const LandingView: React.FC<LandingViewProps> = ({
   authLoading,
   authError,
 }) => {
+  const [passwordModalOpen, setPasswordModalOpen] = useState(false);
+
   return (
     <div className="min-h-screen bg-[#F4F8F6] text-[#0A261D]">
       {/* Strict 3-zone Top Bar Contract - Green Lantern Theme */}
@@ -85,7 +88,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
                   Dari catatan mentah menjadi judul ber-hook, outline 5–7 bab, naskah bercerita yang hangat, bonus pendukung, hingga cover benda mati siap cetak — tersimpan aman di cloud per akun.
                 </p>
 
-                <div className="mt-8 flex flex-wrap items-center gap-4">
+                <div className="mt-8 flex flex-wrap items-center gap-3.5">
                   <button
                     type="button"
                     onClick={onSignIn}
@@ -95,11 +98,20 @@ export const LandingView: React.FC<LandingViewProps> = ({
                     {authLoading ? 'Menghubungkan akun...' : 'Mulai dengan Akun Google'}
                     <ArrowRight className="w-4 h-4" />
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setPasswordModalOpen(true)}
+                    disabled={authLoading}
+                    className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-white/10 border border-[#00E676]/45 rounded-lg hover:bg-white/20 transition-colors disabled:opacity-60 whitespace-nowrap"
+                  >
+                    <KeyRound className="w-4 h-4 text-[#4ADE80]" />
+                    Username &amp; Password
+                  </button>
                   <a
                     href="#alur"
-                    className="px-5 py-3 text-sm font-medium text-[#D1FAE5] hover:text-white transition-colors whitespace-nowrap"
+                    className="px-3 py-3 text-sm font-medium text-[#D1FAE5] hover:text-white transition-colors whitespace-nowrap"
                   >
-                    Lihat Alur 7 Tahap
+                    Lihat Alur
                   </a>
                 </div>
 
@@ -224,7 +236,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
                 <ShieldCheck className="w-5 h-5 text-[#065F46]" />
                 <h3 className="text-base font-semibold text-[#0A261D]">Naskah Terisolasi &amp; Aman</h3>
                 <p className="text-sm text-[#3E6256] leading-relaxed">
-                  Setiap proyek dan bab terikat pada akun Google pemiliknya sehingga hanya Anda yang dapat membuka, mengedit, atau menghapus naskah Anda.
+                  Setiap proyek dan bab terikat pada akun pemiliknya (Google maupun Email/Password terverifikasi) sehingga hanya Anda yang dapat mengakses naskah Anda.
                 </p>
               </div>
             </div>
@@ -258,6 +270,13 @@ export const LandingView: React.FC<LandingViewProps> = ({
           </p>
         </div>
       </footer>
+
+      <PasswordAuthModal
+        open={passwordModalOpen}
+        onClose={() => setPasswordModalOpen(false)}
+        onGoogleSignIn={onSignIn}
+        authLoading={authLoading}
+      />
     </div>
   );
 };

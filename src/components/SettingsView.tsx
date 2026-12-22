@@ -27,11 +27,14 @@ import {
   type UserStatus,
 } from '../types/ebook';
 import {
+  claimUsernameForProfile,
   createManualUser,
   deleteUserRecord,
   formatDateId,
+  isValidUsernameFormat,
   listAllEbooksForAdmin,
   listAllUsers,
+  normalizeUsername,
   saveAppSettings,
   updateDefaultAuthorName,
   updateManualUser,
@@ -69,6 +72,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [defaultAuthorName, setDefaultAuthorName] = useState(
     profile?.defaultAuthorName || user.displayName || ''
   );
+  const [usernameInput, setUsernameInput] = useState(profile?.username || '');
   const [savingProfile, setSavingProfile] = useState(false);
 
   // --- Users admin tab state ---
@@ -110,7 +114,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   useEffect(() => {
     setDefaultAuthorName(profile?.defaultAuthorName || user.displayName || '');
-  }, [profile?.defaultAuthorName, user.displayName]);
+    setUsernameInput(profile?.username || '');
+  }, [profile?.defaultAuthorName, profile?.username, user.displayName]);
 
   useEffect(() => {
     setStudioDraft({
@@ -181,6 +186,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       return (
         (u.displayName || '').toLowerCase().includes(q) ||
         (u.email || '').toLowerCase().includes(q) ||
+        (u.username || '').toLowerCase().includes(q) ||
         (u.defaultAuthorName || '').toLowerCase().includes(q) ||
         (u.adminNote || '').toLowerCase().includes(q)
       );
@@ -194,15 +200,43 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       onToast('error', 'Nama penulis default tidak boleh kosong.');
       return;
     }
+
+    const cleanedUsername = normalizeUsername(usernameInput);
+    const shouldClaimUsername = !profile?.username && cleanedUsername.length > 0;
+    if (shouldClaimUsername && !isValidUsernameFormat(cleanedUsername)) {
+      onToast(
+        'error',
+        'Username harus 3–30 karakter (huruf kecil, angka, garis bawah "_", atau tanda hubung "-").'
+      );
+      return;
+    }
+
     setSavingProfile(true);
     try {
+      let claimedUsername = profile?.username;
+      if (shouldClaimUsername && user.email) {
+        claimedUsername = await claimUsernameForProfile(user.uid, cleanedUsername, user.email);
+      }
       await updateDefaultAuthorName(user.uid, trimmed);
       if (profile) {
-        onProfileUpdated({ ...profile, defaultAuthorName: trimmed });
+        onProfileUpdated({
+          ...profile,
+          defaultAuthorName: trimmed,
+          ...(claimedUsername ? { username: claimedUsername } : {}),
+        });
       }
-      onToast('ok', 'Nama penulis default berhasil disimpan.');
+      onToast(
+        'ok',
+        shouldClaimUsername
+          ? `Profil dan username @${claimedUsername} berhasil disimpan.`
+          : 'Nama penulis default berhasil disimpan.'
+      );
     } catch (err) {
-      onToast('error', formatUserFriendlyDbError(err));
+      if (err instanceof Error && (err.message.includes('Username') || err.message.includes('username'))) {
+        onToast('error', err.message);
+      } else {
+        onToast('error', formatUserFriendlyDbError(err));
+      }
     } finally {
       setSavingProfile(false);
     }
@@ -644,7 +678,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                                       </span>
                                     )}
                                   </div>
-                                  <p className="text-xs text-[#527367] truncate">{u.email}</p>
+                                  <p className="text-xs text-[#527367] truncate">
+                                    {u.email}
+                                    {u.username ? <span className="ml-1.5 text-[#065F46] font-medium">@{u.username}</span> : null}
+                                  </p>
                                   <p className="text-[11px] text-[#749287] mt-0.5">
                                     {u.invitePending ? 'Ditambahkan: ' : 'Bergabung: '}
                                     {formatDateId(u.createdAt)}
@@ -1259,6 +1296,37 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               />
               <p className="mt-1.5 text-xs text-[#527367]">
                 Otomatis terisi sebagai nama penulis dan teks sampul saat Anda membuat proyek ebook baru.
+              </p>
+            </div>
+
+            <div>
+              <label
+                htmlFor="profileUsername"
+                className="block text-sm font-semibold text-[#0A261D] mb-1.5"
+              >
+                Username Login
+              </label>
+              <div className="relative">
+                <span className="text-sm font-medium text-[#749287] absolute left-3 top-1/2 -translate-y-1/2 select-none">
+                  @
+                </span>
+                <input
+                  id="profileUsername"
+                  type="text"
+                  maxLength={30}
+                  disabled={Boolean(profile?.username)}
+                  value={profile?.username || usernameInput}
+                  onChange={(e) =>
+                    setUsernameInput(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ''))
+                  }
+                  placeholder="contoh: budi_penulis"
+                  className="w-full pl-7 pr-3.5 py-2 text-sm bg-white border border-[#CFE0D8] rounded-lg focus:outline-none focus:border-[#065F46] text-[#0A261D] disabled:bg-[#EDF4F0] disabled:text-[#527367]"
+                />
+              </div>
+              <p className="mt-1.5 text-xs text-[#527367]">
+                {profile?.username
+                  ? 'Username bersifat permanen dan dapat dipakai untuk masuk bersama kata sandi akun Anda.'
+                  : 'Opsional (sekali atur): 3–30 karakter huruf kecil, angka, "_" atau "-". Jika Anda masuk dengan Google dan ingin memakai kata sandi, gunakan menu Lupa Kata Sandi di halaman masuk.'}
               </p>
             </div>
 

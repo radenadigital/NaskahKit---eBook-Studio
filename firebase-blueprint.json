@@ -47,6 +47,12 @@
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 30,
+          "pattern": "^[a-z0-9_\\-]+$"
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"
@@ -380,12 +386,44 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "UsernameIndex": {
+      "title": "UsernameIndex",
+      "description": "Pemetaan username unik ke email akun untuk login menggunakan username dan password.",
+      "type": "object",
+      "properties": {
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 30,
+          "pattern": "^[a-z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 180
+        },
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["username", "email", "uid", "createdAt"]
     }
   },
   "firestore": {
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserProfile" },
       "description": "Profil pengguna dengan isolasi PII dan kontrol akses berbasis peran (RBAC)."
+    },
+    "/usernames/{usernameKey}": {
+      "schema": { "$ref": "#/entities/UsernameIndex" },
+      "description": "Indeks username unik (huruf kecil, angka, _, -) untuk pencarian email saat login."
     },
     "/userInvites/{inviteId}": {
       "schema": { "$ref": "#/entities/UserInvite" },
