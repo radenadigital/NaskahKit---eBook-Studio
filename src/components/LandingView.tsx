@@ -58,7 +58,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
             disabled={authLoading}
             className="px-4 py-2 text-sm font-semibold bg-[#00C853] text-[#02170D] rounded-lg hover:bg-[#00E676] transition-colors disabled:opacity-60 whitespace-nowrap shrink-0 shadow-[0_6px_18px_-6px_rgba(0,230,118,0.55)]"
           >
-            {authLoading ? 'Memproses...' : 'Masuk Google'}
+            {authLoading ? 'Memproses...' : 'Masuk Ruang Kerja'}
           </button>
         </div>
       </header>
