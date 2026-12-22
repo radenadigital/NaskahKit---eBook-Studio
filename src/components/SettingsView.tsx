@@ -3,7 +3,10 @@ import type { User } from 'firebase/auth';
 import {
   AlertTriangle,
   Check,
+  Copy,
   Crown,
+  Download,
+  Image as ImageIcon,
   Loader2,
   MessageSquare,
   Pencil,
@@ -54,7 +57,38 @@ interface SettingsViewProps {
   onToast: (type: 'ok' | 'error', message: string) => void;
 }
 
-type SettingsTab = 'profile' | 'users' | 'studio';
+type SettingsTab = 'profile' | 'users' | 'studio' | 'promo';
+
+const PROMO_ASSETS = [
+  {
+    id: 'feed-1x1',
+    title: 'Feed Kotak (1:1)',
+    usage: 'Instagram Feed, Facebook, LinkedIn',
+    filename: 'naskahkit-promo-1x1-feed.jpg',
+    url: '/promo/naskahkit-promo-1x1-feed.jpg',
+    aspectClass: 'aspect-square',
+  },
+  {
+    id: 'story-9x16',
+    title: 'Story / Reels (9:16)',
+    usage: 'Instagram Story, WhatsApp Status, TikTok',
+    filename: 'naskahkit-promo-9x16-story.jpg',
+    url: '/promo/naskahkit-promo-9x16-story.jpg',
+    aspectClass: 'aspect-[9/16] max-h-[340px] mx-auto',
+  },
+  {
+    id: 'banner-16x9',
+    title: 'Banner Lebar (16:9)',
+    usage: 'Thumbnail YouTube, Header X/Facebook, Preview Web',
+    filename: 'naskahkit-promo-16x9-banner.jpg',
+    url: '/promo/naskahkit-promo-16x9-banner.jpg',
+    aspectClass: 'aspect-video',
+  },
+];
+
+const PROMO_CAPTION = `Punya banyak pengalaman & catatan tapi bingung mulai nulis ebook dari mana? 🚀
+Dengan NaskahKit - eBook Studio, susun ebook dari catatan mentah jadi naskah rapi lengkap dengan outline 5–7 bab, desain cover siap pakai, sampai ekspor PDF A4 ber-Daftar Isi.
+Mulai sekarang di: mesindigital.web.id ✨`;
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
   user,
@@ -507,6 +541,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           >
             <Sliders className="w-4 h-4" />
             Pengaturan Studio
+          </button>
+        )}
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={() => setTab('promo')}
+            className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+              tab === 'promo'
+                ? 'border-[#065F46] text-[#065F46]'
+                : 'border-transparent text-[#527367] hover:text-[#0A261D]'
+            }`}
+          >
+            <ImageIcon className="w-4 h-4" />
+            Kit Promosi
           </button>
         )}
         <button
@@ -1361,6 +1409,67 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </button>
           </div>
         </form>
+      )}
+
+      {/* TAB 4: Kit Promosi Medsos (Admin Only) */}
+      {tab === 'promo' && isAdmin && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {PROMO_ASSETS.map((asset) => (
+              <div
+                key={asset.id}
+                className="bg-white border border-[#CFE0D8] rounded-xl overflow-hidden flex flex-col"
+              >
+                <div className="bg-[#02170D] p-4 flex items-center justify-center flex-1 min-h-[260px]">
+                  <img
+                    src={asset.url}
+                    alt={asset.title}
+                    referrerPolicy="no-referrer"
+                    className={`w-full ${asset.aspectClass} object-contain rounded-lg`}
+                  />
+                </div>
+                <div className="p-4 border-t border-[#CFE0D8] flex flex-col gap-3">
+                  <div>
+                    <h3 className="text-sm font-bold text-[#0A261D]">{asset.title}</h3>
+                    <p className="text-xs text-[#527367] mt-0.5">{asset.usage}</p>
+                  </div>
+                  <a
+                    href={asset.url}
+                    download={asset.filename}
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold bg-[#065F46] text-white rounded-lg hover:bg-[#044734] transition-colors"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Unduh JPG
+                  </a>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="bg-white border border-[#CFE0D8] rounded-xl p-5 space-y-3 max-w-2xl">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="text-sm font-bold text-[#0A261D]">Caption Medsos Siap Pakai</h3>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(PROMO_CAPTION);
+                    onToast('ok', 'Caption promosi berhasil disalin.');
+                  } catch {
+                    onToast('error', 'Gagal menyalin otomatis. Silakan blok dan salin manual.');
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#065F46] bg-[#E6F2EC] border border-[#CFE0D8] rounded-lg hover:bg-[#D2E1D9] transition-colors"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                Salin Caption
+              </button>
+            </div>
+            <p className="text-xs text-[#214A3D] whitespace-pre-line leading-relaxed bg-[#F4F8F6] border border-[#E2ECE7] rounded-lg p-3.5">
+              {PROMO_CAPTION}
+            </p>
+          </div>
+        </div>
       )}
     </div>
   );
