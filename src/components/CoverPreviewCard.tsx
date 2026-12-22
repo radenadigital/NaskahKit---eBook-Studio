@@ -23,8 +23,8 @@ export const CoverPreviewCard: React.FC<CoverPreviewCardProps> = ({
     config.textColor.toLowerCase().startsWith('#e');
   const scrimAlpha = Math.min(0.85, Math.max(0, config.scrimOpacity / 100));
   const scrimBg = isLightText
-    ? `rgba(36, 22, 14, ${scrimAlpha})`
-    : `rgba(251, 247, 242, ${scrimAlpha})`;
+    ? `rgba(10, 38, 29, ${scrimAlpha})`
+    : `rgba(244, 248, 246, ${scrimAlpha})`;
 
   const positionClass =
     config.textPosition === 'center'
@@ -39,7 +39,7 @@ export const CoverPreviewCard: React.FC<CoverPreviewCardProps> = ({
     config.bgMode === 'transparent'
       ? {
           backgroundImage:
-            'linear-gradient(45deg, #E6D9CB 25%, transparent 25%), linear-gradient(-45deg, #E6D9CB 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #E6D9CB 75%), linear-gradient(-45deg, transparent 75%, #E6D9CB 75%)',
+            'linear-gradient(45deg, #D2E1D9 25%, transparent 25%), linear-gradient(-45deg, #D2E1D9 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #D2E1D9 75%), linear-gradient(-45deg, transparent 75%, #D2E1D9 75%)',
           backgroundSize: '18px 18px',
           backgroundPosition: '0 0, 0 9px, 9px -9px, -9px 0px',
           backgroundColor: '#ffffff',
@@ -49,7 +49,7 @@ export const CoverPreviewCard: React.FC<CoverPreviewCardProps> = ({
   const face = (
     <div
       className={`relative aspect-[1/1.414] w-full overflow-hidden select-none ${
-        mode === 'flat' ? 'border border-[#E3D4C3] rounded-md' : 'rounded-r-md rounded-l-[2px]'
+        mode === 'flat' ? 'border border-[#CFE0D8] rounded-md' : 'rounded-r-md rounded-l-[2px]'
       }`}
       style={
         config.bgMode === 'transparent'
@@ -166,7 +166,7 @@ export const CoverPreviewCard: React.FC<CoverPreviewCardProps> = ({
           <div className="book-3d-front">{face}</div>
           <div
             className="book-3d-spine"
-            style={{ backgroundColor: config.bgMode === 'transparent' ? '#4A3222' : config.bgColor }}
+            style={{ backgroundColor: config.bgMode === 'transparent' ? '#1B4739' : config.bgColor }}
           />
           <div className="book-3d-pages" />
         </div>
@@ -177,10 +177,10 @@ export const CoverPreviewCard: React.FC<CoverPreviewCardProps> = ({
   if (mode === 'tablet') {
     return (
       <div className={`flex items-center justify-center py-6 px-4 ${className}`}>
-        <div className="w-full max-w-[300px] bg-[#2B1B12] rounded-[22px] p-3.5 shadow-xl border border-[#4E3322]">
-          <div className="w-1.5 h-1.5 rounded-full bg-[#6E4D36] mx-auto mb-2.5" />
+        <div className="w-full max-w-[300px] bg-[#0C2E23] rounded-[22px] p-3.5 shadow-xl border border-[#1E5140]">
+          <div className="w-1.5 h-1.5 rounded-full bg-[#326857] mx-auto mb-2.5" />
           <div className="rounded-[10px] overflow-hidden bg-white">{face}</div>
-          <div className="w-12 h-1 rounded-full bg-[#5A3E2B] mx-auto mt-3" />
+          <div className="w-12 h-1 rounded-full bg-[#255747] mx-auto mt-3" />
         </div>
       </div>
     );

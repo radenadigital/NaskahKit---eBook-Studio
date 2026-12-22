@@ -23,22 +23,22 @@ export const LandingView: React.FC<LandingViewProps> = ({
   authError,
 }) => {
   return (
-    <div className="min-h-screen bg-[#FBF7F2] text-[#2A1A10]">
+    <div className="min-h-screen bg-[#F4F8F6] text-[#0A261D]">
       {/* Strict 3-zone Top Bar Contract */}
       <header className="bg-white border-b border-[#DFC99B] sticky top-0 z-30">
         <div className="max-w-[1200px] mx-auto px-6 h-16 flex items-center justify-between gap-8">
-          <a href="#top" className="text-base sm:text-lg font-bold tracking-tight text-[#2A1A10] whitespace-nowrap shrink-0">
+          <a href="#top" className="text-base sm:text-lg font-bold tracking-tight text-[#0A261D] whitespace-nowrap shrink-0">
             NaskahKit - eBook Studio
           </a>
 
-          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-[#6B5140]">
-            <a href="#alur" className="hover:text-[#2A1A10] transition-colors whitespace-nowrap shrink-0">
+          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-[#3E6256]">
+            <a href="#alur" className="hover:text-[#0A261D] transition-colors whitespace-nowrap shrink-0">
               Alur Kerja
             </a>
-            <a href="#cover" className="hover:text-[#2A1A10] transition-colors whitespace-nowrap shrink-0">
+            <a href="#cover" className="hover:text-[#0A261D] transition-colors whitespace-nowrap shrink-0">
               Studio Cover
             </a>
-            <a href="#keunggulan" className="hover:text-[#2A1A10] transition-colors whitespace-nowrap shrink-0">
+            <a href="#keunggulan" className="hover:text-[#0A261D] transition-colors whitespace-nowrap shrink-0">
               Fitur Ruang Kerja
             </a>
           </nav>
@@ -47,7 +47,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
             type="button"
             onClick={onSignIn}
             disabled={authLoading}
-            className="px-4 py-2 text-sm font-medium bg-[#8B5A2B] text-white rounded-lg hover:bg-[#6E441F] transition-colors disabled:opacity-60 whitespace-nowrap shrink-0"
+            className="px-4 py-2 text-sm font-medium bg-[#065F46] text-white rounded-lg hover:bg-[#044734] transition-colors disabled:opacity-60 whitespace-nowrap shrink-0"
           >
             {authLoading ? 'Memproses...' : 'Masuk Google'}
           </button>
@@ -63,12 +63,12 @@ export const LandingView: React.FC<LandingViewProps> = ({
                 Studio Penyusun Ebook &amp; Story Book
               </p>
               <h1
-                className="text-[clamp(2.2rem,4vw,3.35rem)] font-bold tracking-tight leading-[1.12] text-[#2A1A10] max-w-xl"
+                className="text-[clamp(2.2rem,4vw,3.35rem)] font-bold tracking-tight leading-[1.12] text-[#0A261D] max-w-xl"
                 style={{ textWrap: 'balance' }}
               >
                 Ubah pengalaman kerja Anda menjadi ebook siap jual.
               </h1>
-              <p className="mt-5 text-base sm:text-[17px] leading-relaxed text-[#6B5140] max-w-lg">
+              <p className="mt-5 text-base sm:text-[17px] leading-relaxed text-[#3E6256] max-w-lg">
                 Dari catatan mentah menjadi judul ber-hook, outline 5–7 bab, naskah bercerita yang hangat, bonus pendukung, hingga cover benda mati siap cetak — tersimpan aman di cloud per akun.
               </p>
 
@@ -77,14 +77,14 @@ export const LandingView: React.FC<LandingViewProps> = ({
                   type="button"
                   onClick={onSignIn}
                   disabled={authLoading}
-                  className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold bg-[#8B5A2B] text-white rounded-lg hover:bg-[#6E441F] transition-colors disabled:opacity-60 whitespace-nowrap"
+                  className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold bg-[#065F46] text-white rounded-lg hover:bg-[#044734] transition-colors disabled:opacity-60 whitespace-nowrap"
                 >
                   {authLoading ? 'Menghubungkan akun...' : 'Mulai dengan Akun Google'}
                   <ArrowRight className="w-4 h-4" />
                 </button>
                 <a
                   href="#alur"
-                  className="px-5 py-3 text-sm font-medium text-[#4E3626] hover:text-[#2A1A10] transition-colors whitespace-nowrap"
+                  className="px-5 py-3 text-sm font-medium text-[#214A3D] hover:text-[#0A261D] transition-colors whitespace-nowrap"
                 >
                   Lihat Alur 7 Tahap
                 </a>
@@ -96,7 +96,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
                 </p>
               )}
 
-              <div className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#7C6250]">
+              <div className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#527367]">
                 <span>Penyimpanan cloud per pengguna</span>
                 <span aria-hidden="true">·</span>
                 <span>Export Markdown &amp; PDF A4</span>
@@ -106,7 +106,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
             </div>
 
             <div className="lg:col-span-6">
-              <div className="h-full min-h-[300px] lg:min-h-[420px] rounded-xl overflow-hidden border border-[#E3D4C3] bg-[#EFE6D8]">
+              <div className="h-full min-h-[300px] lg:min-h-[420px] rounded-xl overflow-hidden border border-[#CFE0D8] bg-[#E2ECE7]">
                 <img
                   src={HERO_STUDIO_IMAGE}
                   alt="Meja studio penerbitan minimalis berisi tumpukan buku hardcover, pena metal, dan laptop"
@@ -119,13 +119,13 @@ export const LandingView: React.FC<LandingViewProps> = ({
         </section>
 
         {/* 6-step summary strip */}
-        <section id="alur" className="bg-white border-y border-[#E3D4C3] py-16 lg:py-20">
+        <section id="alur" className="bg-white border-y border-[#CFE0D8] py-16 lg:py-20">
           <div className="max-w-[1200px] mx-auto px-6">
             <div className="max-w-2xl mb-12">
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#2A1A10]">
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0A261D]">
                 Pipeline 7 tahap yang runtut, bukan sekadar ruang chat
               </h2>
-              <p className="mt-3 text-base text-[#6B5140]">
+              <p className="mt-3 text-base text-[#3E6256]">
                 Setiap keputusan disimpan sebagai dokumen terstruktur sehingga Anda bebas mengedit judul, menyisipkan kisah nyata di outline, dan merevisi per bab kapan saja.
               </p>
             </div>
@@ -136,8 +136,8 @@ export const LandingView: React.FC<LandingViewProps> = ({
                   <span className="font-mono text-xs font-semibold text-[#B8862D] tabular-nums">
                     {step.num}
                   </span>
-                  <h3 className="mt-2 text-base font-semibold text-[#2A1A10]">{step.title}</h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-[#6B5140]">{step.desc}</p>
+                  <h3 className="mt-2 text-base font-semibold text-[#0A261D]">{step.title}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#3E6256]">{step.desc}</p>
                 </div>
               ))}
             </div>
@@ -148,23 +148,23 @@ export const LandingView: React.FC<LandingViewProps> = ({
         <section id="cover" className="max-w-[1200px] mx-auto px-6 py-16 lg:py-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-5">
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#2A1A10]">
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0A261D]">
                 Cover benda mati minimalis, siap cetak A4
               </h2>
-              <p className="mt-3 text-base text-[#6B5140] leading-relaxed">
+              <p className="mt-3 text-base text-[#3E6256] leading-relaxed">
                 Seluruh aset latar dirancang khusus tanpa makhluk bernyawa — hanya buku, kertas, pena metal, dan geometri tenang. Tipografi dirender tajam langsung di atas kanvas dan diekspor ke PNG 2480×3508 px, termasuk varian latar transparan.
               </p>
-              <ul className="mt-6 space-y-2.5 text-sm text-[#4E3626]">
+              <ul className="mt-6 space-y-2.5 text-sm text-[#214A3D]">
                 <li className="flex items-start gap-2.5">
-                  <Check className="w-4 h-4 text-[#8B5A2B] mt-0.5 shrink-0" />
+                  <Check className="w-4 h-4 text-[#065F46] mt-0.5 shrink-0" />
                   <span>5 preset fotografi still-life &amp; mode warna solid geometris</span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <Check className="w-4 h-4 text-[#8B5A2B] mt-0.5 shrink-0" />
+                  <Check className="w-4 h-4 text-[#065F46] mt-0.5 shrink-0" />
                   <span>Preview mockup buku 3D miring dan bingkai tablet e-reader</span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <Check className="w-4 h-4 text-[#8B5A2B] mt-0.5 shrink-0" />
+                  <Check className="w-4 h-4 text-[#065F46] mt-0.5 shrink-0" />
                   <span>Prompt siap pakai untuk generator gambar eksternal</span>
                 </li>
               </ul>
@@ -173,7 +173,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
             <div className="lg:col-span-7 grid grid-cols-3 gap-4 sm:gap-5">
               {COVER_PRESETS.slice(0, 3).map((preset) => (
                 <div key={preset.id} className="space-y-2.5">
-                  <div className="aspect-[1/1.414] rounded-lg overflow-hidden border border-[#E3D4C3] bg-[#EFE6D8]">
+                  <div className="aspect-[1/1.414] rounded-lg overflow-hidden border border-[#CFE0D8] bg-[#E2ECE7]">
                     <img
                       src={preset.imageUrl}
                       alt={preset.name}
@@ -181,7 +181,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
                       className="w-full h-full object-cover"
                     />
                   </div>
-                  <p className="text-xs font-medium text-[#4E3626]">{preset.name}</p>
+                  <p className="text-xs font-medium text-[#214A3D]">{preset.name}</p>
                 </div>
               ))}
             </div>
@@ -189,27 +189,27 @@ export const LandingView: React.FC<LandingViewProps> = ({
         </section>
 
         {/* SaaS workspace capabilities */}
-        <section id="keunggulan" className="bg-white border-t border-[#E3D4C3] py-16 lg:py-20">
+        <section id="keunggulan" className="bg-white border-t border-[#CFE0D8] py-16 lg:py-20">
           <div className="max-w-[1200px] mx-auto px-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               <div className="space-y-3">
-                <Layers className="w-5 h-5 text-[#8B5A2B]" />
-                <h3 className="text-base font-semibold text-[#2A1A10]">Banyak Proyek dalam Satu Akun</h3>
-                <p className="text-sm text-[#6B5140] leading-relaxed">
+                <Layers className="w-5 h-5 text-[#065F46]" />
+                <h3 className="text-base font-semibold text-[#0A261D]">Banyak Proyek dalam Satu Akun</h3>
+                <p className="text-sm text-[#3E6256] leading-relaxed">
                   Kelola beberapa draf ebook lintas topik dengan status progres, hitungan kata otomatis, dan template niche siap pakai.
                 </p>
               </div>
               <div className="space-y-3">
-                <Sliders className="w-5 h-5 text-[#8B5A2B]" />
-                <h3 className="text-base font-semibold text-[#2A1A10]">Kendali Penulis Tetap Utama</h3>
-                <p className="text-sm text-[#6B5140] leading-relaxed">
+                <Sliders className="w-5 h-5 text-[#065F46]" />
+                <h3 className="text-base font-semibold text-[#0A261D]">Kendali Penulis Tetap Utama</h3>
+                <p className="text-sm text-[#3E6256] leading-relaxed">
                   Sisipkan cerita asli Anda di setiap sub-bab sebelum AI menulis bab, atur nada bahasa, serta edit langsung tiap paragraf.
                 </p>
               </div>
               <div className="space-y-3">
-                <ShieldCheck className="w-5 h-5 text-[#8B5A2B]" />
-                <h3 className="text-base font-semibold text-[#2A1A10]">Naskah Terisolasi &amp; Aman</h3>
-                <p className="text-sm text-[#6B5140] leading-relaxed">
+                <ShieldCheck className="w-5 h-5 text-[#065F46]" />
+                <h3 className="text-base font-semibold text-[#0A261D]">Naskah Terisolasi &amp; Aman</h3>
+                <p className="text-sm text-[#3E6256] leading-relaxed">
                   Setiap proyek dan bab terikat pada akun Google pemiliknya sehingga hanya Anda yang dapat membuka, mengedit, atau menghapus naskah Anda.
                 </p>
               </div>
@@ -218,9 +218,9 @@ export const LandingView: React.FC<LandingViewProps> = ({
         </section>
       </main>
 
-      <footer className="border-t border-[#E3D4C3] bg-[#FBF7F2] py-8">
-        <div className="max-w-[1200px] mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#7C6250]">
-          <div className="flex items-center gap-2 font-medium text-[#4E3626]">
+      <footer className="border-t border-[#CFE0D8] bg-[#F4F8F6] py-8">
+        <div className="max-w-[1200px] mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#527367]">
+          <div className="flex items-center gap-2 font-medium text-[#214A3D]">
             <BookOpen className="w-4 h-4 text-[#B8862D]" />
             <span>NaskahKit - eBook Studio</span>
           </div>
@@ -230,7 +230,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
               href="https://mesindigital.web.id"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[#8B5A2B] font-medium hover:text-[#6E441F] underline underline-offset-2"
+              className="text-[#065F46] font-medium hover:text-[#044734] underline underline-offset-2"
             >
               mesindigital.web.id
             </a>

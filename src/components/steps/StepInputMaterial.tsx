@@ -34,8 +34,8 @@ export const StepInputMaterial: React.FC<StepInputMaterialProps> = ({
   return (
     <div className="space-y-8">
       <div>
-        <h2 className="text-xl font-bold text-[#2A1A10]">1. Bahan Utama &amp; Arah Gaya</h2>
-        <p className="mt-1.5 text-sm text-[#6B5140] leading-relaxed max-w-2xl">
+        <h2 className="text-xl font-bold text-[#0A261D]">1. Bahan Utama &amp; Arah Gaya</h2>
+        <p className="mt-1.5 text-sm text-[#3E6256] leading-relaxed max-w-2xl">
           Tempel tulisan tentang skill, ilmu, dan pengalaman Anda. Boleh berupa paragraf panjang, catatan harian, atau poin-poin kasar.
         </p>
       </div>
@@ -44,10 +44,10 @@ export const StepInputMaterial: React.FC<StepInputMaterialProps> = ({
         {/* Left: Raw Material Editor */}
         <div className="lg:col-span-8 space-y-2.5">
           <div className="flex items-baseline justify-between">
-            <label htmlFor="raw-material" className="text-sm font-medium text-[#3B2618]">
+            <label htmlFor="raw-material" className="text-sm font-medium text-[#14382C]">
               Tulisan Skill, Ilmu, &amp; Pengalaman
             </label>
-            <span className="font-mono text-xs text-[#7C6250] tabular-nums">
+            <span className="font-mono text-xs text-[#527367] tabular-nums">
               {wordCount} kata · {charCount.toLocaleString('id-ID')} / 25.000
             </span>
           </div>
@@ -58,17 +58,17 @@ export const StepInputMaterial: React.FC<StepInputMaterialProps> = ({
             value={ebook.rawMaterial}
             onChange={(e) => onChange({ rawMaterial: e.target.value })}
             placeholder={`Contoh:\n- Pengalaman 4 tahun membangun bisnis katering rumahan dari dapur kecil sampai punya tim 6 orang.\n- Pernah salah hitung harga bahan sampai tekor 2 bulan pertama.\n- Titik balik saat mulai membatasi menu andalan dan bikin sistem pre-order mingguan.\n- Pelajaran penting tentang komunikasi pelanggan, kualitas konsisten, dan menjaga arus kas harian.`}
-            className="w-full rounded-xl border border-[#E3D4C3] bg-white px-4 py-3.5 text-sm leading-relaxed text-[#2A1A10] placeholder:text-[#9C826E] focus:outline-none focus:ring-2 focus:ring-[#8B5A2B]/20 focus:border-[#8B5A2B] transition-colors resize-y"
+            className="w-full rounded-xl border border-[#CFE0D8] bg-white px-4 py-3.5 text-sm leading-relaxed text-[#0A261D] placeholder:text-[#749287] focus:outline-none focus:ring-2 focus:ring-[#065F46]/20 focus:border-[#065F46] transition-colors resize-y"
           />
-          <p className="text-xs text-[#7C6250]">
+          <p className="text-xs text-[#527367]">
             Minimal 20 karakter untuk memulai analisa. Semakin banyak cerita nyata dan contoh konkret, semakin hidup hasil babnya.
           </p>
         </div>
 
         {/* Right: Settings Panel */}
-        <div className="lg:col-span-4 space-y-5 bg-white border border-[#E3D4C3] rounded-xl p-5">
+        <div className="lg:col-span-4 space-y-5 bg-white border border-[#CFE0D8] rounded-xl p-5">
           <div>
-            <label htmlFor="author-name" className="block text-xs font-medium text-[#4E3626] mb-1.5">
+            <label htmlFor="author-name" className="block text-xs font-medium text-[#214A3D] mb-1.5">
               Nama Penulis di Cover
             </label>
             <input
@@ -78,12 +78,12 @@ export const StepInputMaterial: React.FC<StepInputMaterialProps> = ({
               value={ebook.authorName}
               onChange={(e) => onChange({ authorName: e.target.value })}
               placeholder="Mis. Raka Pratama"
-              className="w-full rounded-lg border border-[#E3D4C3] bg-[#F9F4ED] px-3 py-2 text-sm text-[#2A1A10] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#8B5A2B]/20 focus:border-[#8B5A2B]"
+              className="w-full rounded-lg border border-[#CFE0D8] bg-[#F0F6F3] px-3 py-2 text-sm text-[#0A261D] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#065F46]/20 focus:border-[#065F46]"
             />
           </div>
 
           <div>
-            <label htmlFor="ebook-niche" className="block text-xs font-medium text-[#4E3626] mb-1.5">
+            <label htmlFor="ebook-niche" className="block text-xs font-medium text-[#214A3D] mb-1.5">
               Kategori / Niche
             </label>
             <input
@@ -93,12 +93,12 @@ export const StepInputMaterial: React.FC<StepInputMaterialProps> = ({
               value={ebook.niche}
               onChange={(e) => onChange({ niche: e.target.value })}
               placeholder="Mis. Keuangan Pribadi, Freelancing"
-              className="w-full rounded-lg border border-[#E3D4C3] bg-[#F9F4ED] px-3 py-2 text-sm text-[#2A1A10] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#8B5A2B]/20 focus:border-[#8B5A2B]"
+              className="w-full rounded-lg border border-[#CFE0D8] bg-[#F0F6F3] px-3 py-2 text-sm text-[#0A261D] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#065F46]/20 focus:border-[#065F46]"
             />
           </div>
 
           <div>
-            <label htmlFor="target-audience" className="block text-xs font-medium text-[#4E3626] mb-1.5">
+            <label htmlFor="target-audience" className="block text-xs font-medium text-[#214A3D] mb-1.5">
               Target Pembaca
             </label>
             <input
@@ -108,13 +108,13 @@ export const StepInputMaterial: React.FC<StepInputMaterialProps> = ({
               value={ebook.targetAudience}
               onChange={(e) => onChange({ targetAudience: e.target.value })}
               placeholder="Mis. Karyawan muda yang ingin atur gaji"
-              className="w-full rounded-lg border border-[#E3D4C3] bg-[#F9F4ED] px-3 py-2 text-sm text-[#2A1A10] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#8B5A2B]/20 focus:border-[#8B5A2B]"
+              className="w-full rounded-lg border border-[#CFE0D8] bg-[#F0F6F3] px-3 py-2 text-sm text-[#0A261D] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#065F46]/20 focus:border-[#065F46]"
             />
           </div>
 
           <div>
-            <span className="block text-xs font-medium text-[#4E3626] mb-1.5">Jumlah Bab Target</span>
-            <div className="grid grid-cols-3 gap-1.5 p-1 bg-[#EFE6D8] rounded-lg">
+            <span className="block text-xs font-medium text-[#214A3D] mb-1.5">Jumlah Bab Target</span>
+            <div className="grid grid-cols-3 gap-1.5 p-1 bg-[#E2ECE7] rounded-lg">
               {[5, 6, 7].map((num) => (
                 <button
                   key={num}
@@ -122,8 +122,8 @@ export const StepInputMaterial: React.FC<StepInputMaterialProps> = ({
                   onClick={() => onChange({ targetChapters: num })}
                   className={`py-1.5 text-xs font-semibold rounded-md transition-colors tabular-nums ${
                     ebook.targetChapters === num
-                      ? 'bg-white text-[#2A1A10] shadow-sm'
-                      : 'text-[#6B5140] hover:text-[#2A1A10]'
+                      ? 'bg-white text-[#0A261D] shadow-sm'
+                      : 'text-[#3E6256] hover:text-[#0A261D]'
                   }`}
                 >
                   {num} Bab
@@ -133,14 +133,14 @@ export const StepInputMaterial: React.FC<StepInputMaterialProps> = ({
           </div>
 
           <div>
-            <label htmlFor="ebook-tone" className="block text-xs font-medium text-[#4E3626] mb-1.5">
+            <label htmlFor="ebook-tone" className="block text-xs font-medium text-[#214A3D] mb-1.5">
               Gaya Bahasa
             </label>
             <select
               id="ebook-tone"
               value={ebook.tone}
               onChange={(e) => onChange({ tone: e.target.value as EbookTone })}
-              className="w-full rounded-lg border border-[#E3D4C3] bg-[#F9F4ED] px-3 py-2 text-sm text-[#2A1A10] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#8B5A2B]/20 focus:border-[#8B5A2B]"
+              className="w-full rounded-lg border border-[#CFE0D8] bg-[#F0F6F3] px-3 py-2 text-sm text-[#0A261D] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#065F46]/20 focus:border-[#065F46]"
             >
               {(Object.keys(TONE_LABELS) as EbookTone[]).map((key) => (
                 <option key={key} value={key}>
@@ -148,12 +148,12 @@ export const StepInputMaterial: React.FC<StepInputMaterialProps> = ({
                 </option>
               ))}
             </select>
-            <p className="mt-1 text-[11px] text-[#7C6250]">{TONE_LABELS[ebook.tone].desc}</p>
+            <p className="mt-1 text-[11px] text-[#527367]">{TONE_LABELS[ebook.tone].desc}</p>
           </div>
 
           <div>
-            <span className="block text-xs font-medium text-[#4E3626] mb-1.5">Takaran Humor</span>
-            <div className="grid grid-cols-3 gap-1.5 p-1 bg-[#EFE6D8] rounded-lg">
+            <span className="block text-xs font-medium text-[#214A3D] mb-1.5">Takaran Humor</span>
+            <div className="grid grid-cols-3 gap-1.5 p-1 bg-[#E2ECE7] rounded-lg">
               {(Object.keys(HUMOR_LABELS) as HumorLevel[]).map((key) => (
                 <button
                   key={key}
@@ -161,8 +161,8 @@ export const StepInputMaterial: React.FC<StepInputMaterialProps> = ({
                   onClick={() => onChange({ humorLevel: key })}
                   className={`py-1.5 text-xs font-medium rounded-md transition-colors ${
                     ebook.humorLevel === key
-                      ? 'bg-white text-[#2A1A10] shadow-sm'
-                      : 'text-[#6B5140] hover:text-[#2A1A10]'
+                      ? 'bg-white text-[#0A261D] shadow-sm'
+                      : 'text-[#3E6256] hover:text-[#0A261D]'
                   }`}
                 >
                   {HUMOR_LABELS[key]}
@@ -173,12 +173,12 @@ export const StepInputMaterial: React.FC<StepInputMaterialProps> = ({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-4 pt-5 border-t border-[#E3D4C3]">
+      <div className="flex flex-wrap items-center justify-between gap-4 pt-5 border-t border-[#CFE0D8]">
         <button
           type="button"
           onClick={onSaveDraft}
           disabled={isSaving || isGenerating}
-          className="px-4 py-2.5 text-sm font-medium text-[#4E3626] bg-white border border-[#E3D4C3] rounded-lg hover:bg-[#F7F1E8] transition-colors disabled:opacity-50"
+          className="px-4 py-2.5 text-sm font-medium text-[#214A3D] bg-white border border-[#CFE0D8] rounded-lg hover:bg-[#EDF4F0] transition-colors disabled:opacity-50"
         >
           {isSaving ? 'Menyimpan...' : 'Simpan Draf'}
         </button>
@@ -187,7 +187,7 @@ export const StepInputMaterial: React.FC<StepInputMaterialProps> = ({
           type="button"
           onClick={onAnalyze}
           disabled={!canAnalyze}
-          className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold bg-[#8B5A2B] text-white rounded-lg hover:bg-[#6E441F] transition-colors disabled:opacity-50"
+          className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold bg-[#065F46] text-white rounded-lg hover:bg-[#044734] transition-colors disabled:opacity-50"
         >
           {isGenerating ? (
             <>

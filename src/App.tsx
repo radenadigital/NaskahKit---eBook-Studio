@@ -798,8 +798,8 @@ function WorkspaceApp() {
 
   if (!authReady) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#FBF7F2]">
-        <Loader2 className="w-6 h-6 animate-spin text-[#8B5A2B]" />
+      <div className="min-h-screen flex items-center justify-center bg-[#F4F8F6]">
+        <Loader2 className="w-6 h-6 animate-spin text-[#065F46]" />
       </div>
     );
   }
@@ -815,22 +815,22 @@ function WorkspaceApp() {
   }
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-white border-r border-[#E3D4C3] w-64">
-      <div className="h-16 px-5 border-b border-[#E3D4C3] flex items-center justify-between">
+    <div className="flex flex-col h-full bg-white border-r border-[#CFE0D8] w-64">
+      <div className="h-16 px-5 border-b border-[#CFE0D8] flex items-center justify-between">
         <button
           type="button"
           onClick={() => {
             setRoute('dashboard');
             setMobileMenuOpen(false);
           }}
-          className="text-[15px] font-bold tracking-tight text-[#2A1A10] whitespace-nowrap truncate"
+          className="text-[15px] font-bold tracking-tight text-[#0A261D] whitespace-nowrap truncate"
         >
           NaskahKit - eBook Studio
         </button>
         <button
           type="button"
           onClick={() => setMobileMenuOpen(false)}
-          className="lg:hidden p-1 text-[#7C6250]"
+          className="lg:hidden p-1 text-[#527367]"
           aria-label="Tutup menu"
         >
           <X className="w-5 h-5" />
@@ -846,7 +846,7 @@ function WorkspaceApp() {
               setMobileMenuOpen(false);
             }}
             className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
-              route === 'dashboard' ? 'bg-[#F6ECDA] text-[#8B5A2B]' : 'text-[#4E3626] hover:bg-[#F7F1E8]'
+              route === 'dashboard' ? 'bg-[#E6F2EC] text-[#065F46]' : 'text-[#214A3D] hover:bg-[#EDF4F0]'
             }`}
           >
             <FolderKanban className="w-4 h-4 shrink-0" />
@@ -859,7 +859,7 @@ function WorkspaceApp() {
               setMobileMenuOpen(false);
             }}
             className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
-              route === 'templates' ? 'bg-[#F6ECDA] text-[#8B5A2B]' : 'text-[#4E3626] hover:bg-[#F7F1E8]'
+              route === 'templates' ? 'bg-[#E6F2EC] text-[#065F46]' : 'text-[#214A3D] hover:bg-[#EDF4F0]'
             }`}
           >
             <LayoutTemplate className="w-4 h-4 shrink-0" />
@@ -872,7 +872,7 @@ function WorkspaceApp() {
               setMobileMenuOpen(false);
             }}
             className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
-              route === 'guidelines' ? 'bg-[#F6ECDA] text-[#8B5A2B]' : 'text-[#4E3626] hover:bg-[#F7F1E8]'
+              route === 'guidelines' ? 'bg-[#E6F2EC] text-[#065F46]' : 'text-[#214A3D] hover:bg-[#EDF4F0]'
             }`}
           >
             <BookOpen className="w-4 h-4 shrink-0" />
@@ -881,8 +881,8 @@ function WorkspaceApp() {
         </div>
 
         {activeEbook && (
-          <div className="pt-4 border-t border-[#E3D4C3] space-y-2">
-            <p className="px-3 text-[11px] font-semibold text-[#9C826E]">
+          <div className="pt-4 border-t border-[#CFE0D8] space-y-2">
+            <p className="px-3 text-[11px] font-semibold text-[#749287]">
               Alur Proyek Aktif
             </p>
             <div className="space-y-0.5">
@@ -907,8 +907,8 @@ function WorkspaceApp() {
                     }}
                     className={`w-full flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-colors ${
                       isActive
-                        ? 'bg-[#F6ECDA] text-[#8B5A2B] font-semibold'
-                        : 'text-[#6B5140] hover:bg-[#F7F1E8]'
+                        ? 'bg-[#E6F2EC] text-[#065F46] font-semibold'
+                        : 'text-[#3E6256] hover:bg-[#EDF4F0]'
                     }`}
                   >
                     <span className="flex items-center gap-2 truncate">
@@ -925,31 +925,31 @@ function WorkspaceApp() {
       </nav>
 
       {/* Account footer */}
-      <div className="p-4 border-t border-[#E3D4C3] space-y-3">
+      <div className="p-4 border-t border-[#CFE0D8] space-y-3">
         <div className="flex items-center gap-2.5 min-w-0">
           {user.photoURL ? (
             <img
               src={user.photoURL}
               alt={user.displayName || 'Profil'}
               referrerPolicy="no-referrer"
-              className="w-8 h-8 rounded-full border border-[#E3D4C3] shrink-0"
+              className="w-8 h-8 rounded-full border border-[#CFE0D8] shrink-0"
             />
           ) : (
-            <div className="w-8 h-8 rounded-full bg-[#2B1B12] text-white text-xs font-semibold flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-full bg-[#0C2E23] text-white text-xs font-semibold flex items-center justify-center shrink-0">
               {(user.displayName || user.email || 'P').charAt(0).toUpperCase()}
             </div>
           )}
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-[#2A1A10] truncate">
+            <p className="text-xs font-semibold text-[#0A261D] truncate">
               {user.displayName || 'Penulis'}
             </p>
-            <p className="text-[11px] text-[#7C6250] truncate">{user.email}</p>
+            <p className="text-[11px] text-[#527367] truncate">{user.email}</p>
           </div>
         </div>
         <button
           type="button"
           onClick={handleSignOut}
-          className="w-full flex items-center justify-center gap-2 px-3 py-1.5 text-xs font-medium text-[#6B5140] bg-[#F7F1E8] border border-[#E3D4C3] rounded-lg hover:bg-[#EFE6D8] hover:text-[#2A1A10] transition-colors"
+          className="w-full flex items-center justify-center gap-2 px-3 py-1.5 text-xs font-medium text-[#3E6256] bg-[#EDF4F0] border border-[#CFE0D8] rounded-lg hover:bg-[#E2ECE7] hover:text-[#0A261D] transition-colors"
         >
           <LogOut className="w-3.5 h-3.5" />
           Keluar Akun
@@ -960,7 +960,7 @@ function WorkspaceApp() {
 
   return (
     <>
-      <div className="no-print min-h-screen flex bg-[#FBF7F2] text-[#2A1A10]">
+      <div className="no-print min-h-screen flex bg-[#F4F8F6] text-[#0A261D]">
         {/* Desktop Sidebar */}
         <aside className="hidden lg:block sticky top-0 h-screen shrink-0">
           {sidebarContent}
@@ -970,7 +970,7 @@ function WorkspaceApp() {
         {mobileMenuOpen && (
           <div className="fixed inset-0 z-50 lg:hidden flex">
             <div
-              className="fixed inset-0 bg-[#2A1A10]/45"
+              className="fixed inset-0 bg-[#0A261D]/45"
               onClick={() => setMobileMenuOpen(false)}
             />
             <div className="relative z-10 h-full">{sidebarContent}</div>
@@ -980,12 +980,12 @@ function WorkspaceApp() {
         {/* Main Column */}
         <div className="flex-1 min-w-0 flex flex-col">
           {/* Contextual Top Header */}
-          <header className="sticky top-0 z-20 h-16 bg-white border-b border-[#E3D4C3] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+          <header className="sticky top-0 z-20 h-16 bg-white border-b border-[#CFE0D8] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
-                className="lg:hidden p-2 -ml-2 text-[#6B5140] hover:text-[#2A1A10]"
+                className="lg:hidden p-2 -ml-2 text-[#3E6256] hover:text-[#0A261D]"
                 aria-label="Buka menu"
               >
                 <Menu className="w-5 h-5" />
@@ -995,12 +995,12 @@ function WorkspaceApp() {
                 <button
                   type="button"
                   onClick={() => setRoute('dashboard')}
-                  className="text-[#7C6250] hover:text-[#2A1A10] whitespace-nowrap shrink-0"
+                  className="text-[#527367] hover:text-[#0A261D] whitespace-nowrap shrink-0"
                 >
                   Ruang Kerja
                 </button>
-                <ChevronRight className="w-4 h-4 text-[#CBB7A1] shrink-0" />
-                <span className="font-semibold text-[#2A1A10] truncate">
+                <ChevronRight className="w-4 h-4 text-[#AEC4BB] shrink-0" />
+                <span className="font-semibold text-[#0A261D] truncate">
                   {route === 'dashboard'
                     ? 'Semua Proyek'
                     : route === 'templates'
@@ -1017,7 +1017,7 @@ function WorkspaceApp() {
                 <button
                   type="button"
                   onClick={handleQuickExportMd}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#4E3626] bg-white border border-[#E3D4C3] rounded-lg hover:bg-[#F7F1E8] whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#214A3D] bg-white border border-[#CFE0D8] rounded-lg hover:bg-[#EDF4F0] whitespace-nowrap shrink-0"
                 >
                   <Download className="w-3.5 h-3.5" />
                   Unduh .md
@@ -1027,7 +1027,7 @@ function WorkspaceApp() {
                   type="button"
                   onClick={handleCreateNew}
                   disabled={creating}
-                  className="px-4 py-2 text-xs font-semibold bg-[#8B5A2B] text-white rounded-lg hover:bg-[#6E441F] disabled:opacity-50 whitespace-nowrap shrink-0"
+                  className="px-4 py-2 text-xs font-semibold bg-[#065F46] text-white rounded-lg hover:bg-[#044734] disabled:opacity-50 whitespace-nowrap shrink-0"
                 >
                   {creating ? 'Membuat...' : 'Proyek Baru'}
                 </button>
@@ -1037,7 +1037,7 @@ function WorkspaceApp() {
 
           {/* Horizontal Stepper Bar inside Editor */}
           {route === 'editor' && activeEbook && (
-            <div className="bg-white border-b border-[#E3D4C3] overflow-x-auto">
+            <div className="bg-white border-b border-[#CFE0D8] overflow-x-auto">
               <div className="max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-1 py-2">
                 {WIZARD_STEPS.map((s) => {
                   const active = activeEbook.currentStep === s.step;
@@ -1048,8 +1048,8 @@ function WorkspaceApp() {
                       onClick={() => navigateStep(s.step)}
                       className={`px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap shrink-0 transition-colors ${
                         active
-                          ? 'bg-[#2B1B12] text-white'
-                          : 'text-[#6B5140] hover:bg-[#EFE6D8] hover:text-[#2A1A10]'
+                          ? 'bg-[#0C2E23] text-white'
+                          : 'text-[#3E6256] hover:bg-[#E2ECE7] hover:text-[#0A261D]'
                       }`}
                     >
                       <span className="font-mono mr-1.5 tabular-nums opacity-75">{s.step}.</span>
@@ -1068,7 +1068,7 @@ function WorkspaceApp() {
                 className={`flex items-center gap-2.5 px-4 py-3 rounded-lg border text-sm font-medium shadow-md ${
                   toast.type === 'error'
                     ? 'bg-red-50 border-red-200 text-red-800'
-                    : 'bg-[#2B1B12] border-[#3E2719] text-white'
+                    : 'bg-[#0C2E23] border-[#174637] text-white'
                 }`}
               >
                 {toast.type === 'error' ? (
@@ -1107,8 +1107,8 @@ function WorkspaceApp() {
 
             {route === 'editor' && activeEbook && (
               chaptersLoading ? (
-                <div className="py-20 flex flex-col items-center gap-3 text-[#7C6250]">
-                  <Loader2 className="w-6 h-6 animate-spin text-[#8B5A2B]" />
+                <div className="py-20 flex flex-col items-center gap-3 text-[#527367]">
+                  <Loader2 className="w-6 h-6 animate-spin text-[#065F46]" />
                   <p className="text-sm">Memuat naskah dari cloud...</p>
                 </div>
               ) : activeEbook.currentStep === 1 ? (
@@ -1215,14 +1215,14 @@ function WorkspaceApp() {
             )}
           </main>
 
-          <footer className="border-t border-[#E3D4C3] bg-white/60 px-4 sm:px-6 lg:px-8 py-4">
-            <p className="max-w-[1160px] mx-auto text-center sm:text-left text-xs text-[#7C6250]">
+          <footer className="border-t border-[#CFE0D8] bg-white/60 px-4 sm:px-6 lg:px-8 py-4">
+            <p className="max-w-[1160px] mx-auto text-center sm:text-left text-xs text-[#527367]">
               Powered By Radena Digital (
               <a
                 href="https://mesindigital.web.id"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[#8B5A2B] font-medium hover:text-[#6E441F] underline underline-offset-2"
+                className="text-[#065F46] font-medium hover:text-[#044734] underline underline-offset-2"
               >
                 mesindigital.web.id
               </a>

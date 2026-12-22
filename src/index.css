@@ -9,13 +9,13 @@
 @layer base {
   body {
     font-family: var(--font-sans);
-    background-color: #FBF7F2;
-    color: #2A1A10;
+    background-color: #F4F8F6;
+    color: #0A261D;
   }
 
   ::selection {
-    background-color: #EBD49E;
-    color: #2A1A10;
+    background-color: #F0DDA8;
+    color: #0A261D;
   }
 
   button,
@@ -46,7 +46,7 @@
 
 .book-3d-front {
   backface-visibility: hidden;
-  box-shadow: 18px 22px 44px -12px rgba(42, 26, 16, 0.36);
+  box-shadow: 18px 22px 44px -12px rgba(10, 38, 29, 0.34);
 }
 
 .book-3d-spine {
@@ -70,13 +70,13 @@
   transform: rotateY(90deg) translateX(30px);
   background: repeating-linear-gradient(
     90deg,
-    #FBF7F2 0px,
-    #FBF7F2 2px,
-    #d6c3ad 3px,
-    #F3EAE0 4px
+    #F4F8F6 0px,
+    #F4F8F6 2px,
+    #B8CFC4 3px,
+    #E5EFEA 4px
   );
-  border-top: 1px solid #E6D9CB;
-  border-bottom: 1px solid #E6D9CB;
+  border-top: 1px solid #D2E1D9;
+  border-bottom: 1px solid #D2E1D9;
 }
 
 @media print {
@@ -87,7 +87,7 @@
 
   body {
     background: #ffffff !important;
-    color: #2A1A10 !important;
+    color: #0A261D !important;
   }
 
   .no-print {

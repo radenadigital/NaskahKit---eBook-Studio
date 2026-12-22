@@ -716,7 +716,7 @@ Aturan visual WAJIB:
 - Fokus tipografi judul kuat, kontras tinggi, hierarki jelas.
 - Pilih "presetId" untuk setiap konsep HANYA dari daftar berikut:
   "studio-notebook", "dark-editorial", "geometric-ceramic", "layered-paper", "minimal-flatlay"
-- Berikan warna hex kontras yang valid (mis. #2A1A10, #FBF7F2, #8B5A2B).
+- Berikan warna hex kontras yang valid (mis. #0A261D, #F4F8F6, #065F46).
 - Berikan "imagePrompt" siap pakai berbahasa Indonesia yang menyebut ukuran A4 2480x3508 px, 300 DPI, PNG, tanpa makhluk bernyawa, dan varian latar penuh & transparan.`;
 
     const result = await callGeminiJson<{
@@ -785,9 +785,9 @@ Aturan visual WAJIB:
         name: String(c.name || `Konsep ${idx + 1}`).trim().slice(0, 80),
         styleNote: String(c.styleNote || '').trim().slice(0, 300),
         paletteName: String(c.paletteName || 'Kontras Editorial').trim().slice(0, 80),
-        backgroundHex: hexCheck(c.backgroundHex, idx === 0 ? '#24160E' : '#F3EAE0'),
-        textHex: hexCheck(c.textHex, idx === 0 ? '#FBF7F2' : '#2A1A10'),
-        accentHex: hexCheck(c.accentHex, idx === 0 ? '#D4A84F' : '#8B5A2B'),
+        backgroundHex: hexCheck(c.backgroundHex, idx === 0 ? '#092119' : '#E5EFEA'),
+        textHex: hexCheck(c.textHex, idx === 0 ? '#F4F8F6' : '#0A261D'),
+        accentHex: hexCheck(c.accentHex, idx === 0 ? '#D4A84F' : '#065F46'),
         elements: String(c.elements || 'Buku terbuka, pena metal, kertas grid').trim().slice(0, 260),
         imagePrompt: String(c.imagePrompt || '').trim().slice(0, 1200),
         presetId: allowedPresets.has(c.presetId)

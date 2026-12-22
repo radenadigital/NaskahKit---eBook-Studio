@@ -51,8 +51,8 @@ export const StepBonuses: React.FC<StepBonusesProps> = ({
     <div className="space-y-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-[#2A1A10]">6. Bonus Pendukung (3–5 Materi)</h2>
-          <p className="mt-1.5 text-sm text-[#6B5140] leading-relaxed max-w-2xl">
+          <h2 className="text-xl font-bold text-[#0A261D]">6. Bonus Pendukung (3–5 Materi)</h2>
+          <p className="mt-1.5 text-sm text-[#3E6256] leading-relaxed max-w-2xl">
             Tingkatkan nilai jual ebook dengan bonus praktis seperti workbook latihan, checklist aksi, template tracker, atau cheatsheet 1-halaman.
           </p>
         </div>
@@ -62,7 +62,7 @@ export const StepBonuses: React.FC<StepBonusesProps> = ({
             <button
               type="button"
               onClick={handleAdd}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#4E3626] bg-white border border-[#E3D4C3] rounded-lg hover:bg-[#F7F1E8] whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#214A3D] bg-white border border-[#CFE0D8] rounded-lg hover:bg-[#EDF4F0] whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5" />
               Tambah Manual
@@ -72,7 +72,7 @@ export const StepBonuses: React.FC<StepBonusesProps> = ({
             type="button"
             onClick={onGenerate}
             disabled={isGenerating}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-[#4E3626] bg-white border border-[#E3D4C3] rounded-lg hover:bg-[#F7F1E8] disabled:opacity-50 whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-[#214A3D] bg-white border border-[#CFE0D8] rounded-lg hover:bg-[#EDF4F0] disabled:opacity-50 whitespace-nowrap"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isGenerating ? 'animate-spin' : ''}`} />
             {ebook.bonuses.length > 0 ? 'Buat Ulang Bonus' : 'Buat Rekomendasi Bonus'}
@@ -81,15 +81,15 @@ export const StepBonuses: React.FC<StepBonusesProps> = ({
       </div>
 
       {ebook.bonuses.length === 0 ? (
-        <div className="bg-white border border-[#E3D4C3] rounded-xl p-10 text-center">
-          <p className="text-sm text-[#6B5140] mb-4">
+        <div className="bg-white border border-[#CFE0D8] rounded-xl p-10 text-center">
+          <p className="text-sm text-[#3E6256] mb-4">
             Belum ada bonus pendukung. Biarkan sistem mengusulkan 4 bonus yang paling relevan dengan isi bab Anda.
           </p>
           <button
             type="button"
             onClick={onGenerate}
             disabled={isGenerating}
-            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold bg-[#8B5A2B] text-white rounded-lg hover:bg-[#6E441F] disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold bg-[#065F46] text-white rounded-lg hover:bg-[#044734] disabled:opacity-50"
           >
             {isGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
             Buat 4 Bonus Pendukung
@@ -98,16 +98,16 @@ export const StepBonuses: React.FC<StepBonusesProps> = ({
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {ebook.bonuses.map((bonus, idx) => (
-            <div key={bonus.id} className="bg-white border border-[#E3D4C3] rounded-xl p-5 space-y-3.5">
+            <div key={bonus.id} className="bg-white border border-[#CFE0D8] rounded-xl p-5 space-y-3.5">
               <div className="flex items-start justify-between gap-3">
-                <span className="font-mono text-xs text-[#9C826E] tabular-nums">
+                <span className="font-mono text-xs text-[#749287] tabular-nums">
                   Bonus 0{idx + 1}
                 </span>
                 <button
                   type="button"
                   onClick={() => handleRemove(idx)}
                   aria-label="Hapus bonus"
-                  className="p-1 text-[#9C826E] hover:text-red-600 transition-colors"
+                  className="p-1 text-[#749287] hover:text-red-600 transition-colors"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -119,7 +119,7 @@ export const StepBonuses: React.FC<StepBonusesProps> = ({
                   maxLength={160}
                   value={bonus.title}
                   onChange={(e) => handleUpdate(idx, { title: e.target.value })}
-                  className="sm:col-span-2 rounded-lg border border-[#E3D4C3] px-3 py-1.5 text-sm font-semibold text-[#2A1A10] focus:outline-none focus:ring-2 focus:ring-[#8B5A2B]/20 focus:border-[#8B5A2B]"
+                  className="sm:col-span-2 rounded-lg border border-[#CFE0D8] px-3 py-1.5 text-sm font-semibold text-[#0A261D] focus:outline-none focus:ring-2 focus:ring-[#065F46]/20 focus:border-[#065F46]"
                 />
                 <input
                   type="text"
@@ -127,7 +127,7 @@ export const StepBonuses: React.FC<StepBonusesProps> = ({
                   value={bonus.category}
                   onChange={(e) => handleUpdate(idx, { category: e.target.value })}
                   placeholder="Kategori"
-                  className="rounded-lg border border-[#E3D4C3] px-3 py-1.5 text-xs text-[#4E3626] focus:outline-none focus:ring-2 focus:ring-[#8B5A2B]/20 focus:border-[#8B5A2B]"
+                  className="rounded-lg border border-[#CFE0D8] px-3 py-1.5 text-xs text-[#214A3D] focus:outline-none focus:ring-2 focus:ring-[#065F46]/20 focus:border-[#065F46]"
                 />
               </div>
 
@@ -137,11 +137,11 @@ export const StepBonuses: React.FC<StepBonusesProps> = ({
                 value={bonus.description}
                 onChange={(e) => handleUpdate(idx, { description: e.target.value })}
                 placeholder="Fungsi bonus..."
-                className="w-full rounded-lg border border-[#E3D4C3] px-3 py-2 text-xs text-[#4E3626] leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#8B5A2B]/20 focus:border-[#8B5A2B]"
+                className="w-full rounded-lg border border-[#CFE0D8] px-3 py-2 text-xs text-[#214A3D] leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#065F46]/20 focus:border-[#065F46]"
               />
 
               <div>
-                <label className="block text-[11px] font-medium text-[#7C6250] mb-1">
+                <label className="block text-[11px] font-medium text-[#527367] mb-1">
                   Manfaat Utama
                 </label>
                 <input
@@ -149,12 +149,12 @@ export const StepBonuses: React.FC<StepBonusesProps> = ({
                   maxLength={350}
                   value={bonus.benefit}
                   onChange={(e) => handleUpdate(idx, { benefit: e.target.value })}
-                  className="w-full rounded-lg border border-[#E3D4C3] px-3 py-1.5 text-xs text-[#3B2618] focus:outline-none focus:ring-2 focus:ring-[#8B5A2B]/20 focus:border-[#8B5A2B]"
+                  className="w-full rounded-lg border border-[#CFE0D8] px-3 py-1.5 text-xs text-[#14382C] focus:outline-none focus:ring-2 focus:ring-[#065F46]/20 focus:border-[#065F46]"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-[#7C6250] mb-1">
+                <label className="block text-[11px] font-medium text-[#527367] mb-1">
                   Kerangka Isi Siap Pakai
                 </label>
                 <textarea
@@ -162,7 +162,7 @@ export const StepBonuses: React.FC<StepBonusesProps> = ({
                   maxLength={1800}
                   value={bonus.deliverableDraft}
                   onChange={(e) => handleUpdate(idx, { deliverableDraft: e.target.value })}
-                  className="w-full rounded-lg border border-[#E3D4C3] bg-[#F9F4ED] px-3 py-2 text-xs font-mono text-[#4E3626] leading-relaxed focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#8B5A2B]/20 focus:border-[#8B5A2B]"
+                  className="w-full rounded-lg border border-[#CFE0D8] bg-[#F0F6F3] px-3 py-2 text-xs font-mono text-[#214A3D] leading-relaxed focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#065F46]/20 focus:border-[#065F46]"
                 />
               </div>
             </div>
@@ -170,11 +170,11 @@ export const StepBonuses: React.FC<StepBonusesProps> = ({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-4 pt-5 border-t border-[#E3D4C3]">
+      <div className="flex flex-wrap items-center justify-between gap-4 pt-5 border-t border-[#CFE0D8]">
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-[#4E3626] hover:text-[#2A1A10]"
+          className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-[#214A3D] hover:text-[#0A261D]"
         >
           <ArrowLeft className="w-4 h-4" />
           Kembali ke Bab
@@ -185,14 +185,14 @@ export const StepBonuses: React.FC<StepBonusesProps> = ({
             type="button"
             onClick={onSave}
             disabled={isSaving}
-            className="px-4 py-2.5 text-sm font-medium text-[#4E3626] bg-white border border-[#E3D4C3] rounded-lg hover:bg-[#F7F1E8] disabled:opacity-50"
+            className="px-4 py-2.5 text-sm font-medium text-[#214A3D] bg-white border border-[#CFE0D8] rounded-lg hover:bg-[#EDF4F0] disabled:opacity-50"
           >
             {isSaving ? 'Menyimpan...' : 'Simpan Bonus'}
           </button>
           <button
             type="button"
             onClick={onNext}
-            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold bg-[#8B5A2B] text-white rounded-lg hover:bg-[#6E441F] transition-colors"
+            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold bg-[#065F46] text-white rounded-lg hover:bg-[#044734] transition-colors"
           >
             Lanjut ke Cover &amp; Export
             <ArrowRight className="w-4 h-4" />
